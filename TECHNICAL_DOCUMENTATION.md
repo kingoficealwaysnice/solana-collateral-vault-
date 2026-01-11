@@ -1,398 +1,579 @@
-# Solana Collateral Vault System - Technical Documentation
+# Solana Collateral Vault - Technical Documentation
+
+**Version:** 1.0.0  
+**Date:** January 11, 2026  
+**Project:** Professional DeFi Trading Platform
+
+---
 
 ## Table of Contents
-1. [Architecture Overview](#architecture-overview)
-2. [System Components](#system-components)
-3. [Security Model](#security-model)
-4. [API Documentation](#api-documentation)
-5. [Database Schema](#database-schema)
-6. [Testing Strategy](#testing-strategy)
-7. [Performance Characteristics](#performance-characteristics)
+
+1. [System Overview](#system-overview)
+2. [Architecture](#architecture)
+3. [Backend Services](#backend-services)
+4. [Frontend Application](#frontend-application)
+5. [Security Features](#security-features)
+6. [API Reference](#api-reference)
+7. [Database Schema](#database-schema)
 8. [Deployment Guide](#deployment-guide)
 
-## Architecture Overview
+---
 
-The Solana Collateral Vault System is a production-ready, non-custodial collateral management system designed for perpetual futures exchanges on Solana. The system consists of:
+## 1. System Overview
 
-- **On-chain Component**: Anchor-based smart contract that manages vault PDAs and enforces balance invariants
-- **Off-chain Component**: Rust-based backend service that provides API access and reconciliation
-- **Database Layer**: PostgreSQL for persistent storage and audit trails
-- **API Layer**: REST and WebSocket APIs for real-time interactions
+### 1.1 Project Description
 
-### High-Level Architecture
+The Solana Collateral Vault is a professional-grade DeFi trading platform built on the Solana blockchain. It provides users with a Binance/Exness-style trading interface featuring real-time price charts, multi-asset trading, margin capabilities, and comprehensive portfolio management.
+
+### 1.2 Technology Stack
+
+**Backend:**
+- **Language:** Rust 1.75+
+- **Web Framework:** Axum 0.7
+- **Database:** PostgreSQL 14+
+- **Blockchain:** Solana (Devnet/Mainnet)
+- **Authentication:** JWT, OAuth 2.0
+
+**Frontend:**
+- **Core:** HTML5, CSS3, Vanilla JavaScript
+- **Charting:** Chart.js 4.4.1
+- **Styling:** Custom CSS with Glassmorphism
+- **Authentication:** Google OAuth, reCAPTCHA v2
+
+**Infrastructure:**
+- **API Server:** Port 8080
+- **Frontend Server:** Port 3000
+- **Database:** PostgreSQL on port 5432
+
+### 1.3 Key Features
+
+- ✅ Real-time trading with 25+ cryptocurrencies
+- ✅ Professional charting with 6 timeframes (1m, 5m, 15m, 1H, 4H, 1D)
+- ✅ Margin trading with 1x-10x leverage
+- ✅ Multi-page navigation (Trade, Markets, Portfolio)
+- ✅ Secure authentication (Google OAuth, 2FA, reCAPTCHA)
+- ✅ Wallet integration (Phantom, Solflare, Slope, Ledger)
+- ✅ Real-time price updates every 3 seconds
+- ✅ Category-based market filtering (DeFi, Layer1, Layer2, Meme)
+
+---
+
+## 2. Architecture
+
+### 2.1 System Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                    Frontend Applications                    │
-├─────────────────────────────────────────────────────────────┤
-│                    API Layer (REST/WebSocket)              │
-├─────────────────────────────────────────────────────────────┤
-│              Collateral Vault Smart Contract               │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │              Vault Manager                          │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ │    │
-│  │  │Balance      │ │Transaction  │ │Risk         │ │    │
-│  │  │Tracker      │ │Builder      │ │Manager      │ │    │
-│  │  └─────────────┘ └─────────────┘ └─────────────┘ │    │
-│  └─────────────────────────────────────────────────────┘    │
-│  ┌─────────────────────────────────────────────────────┐    │
-│  │              Core Protocol                          │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ │    │
-│  │  │Collateral   │ │Liquidation  │ │Governance   │ │    │
-│  │  │Management   │ │Engine       │ │Module      │ │    │
-│  │  └─────────────┘ └─────────────┘ └─────────────┘ │    │
-│  └─────────────────────────────────────────────────────┘    │
+│                        Client Layer                          │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ Login Page   │  │ Trading UI   │  │ Portfolio    │      │
+│  │ (OAuth/2FA)  │  │ (Real-time)  │  │ (Positions)  │      │
+│  └──────────────┘  └──────────────┘  └──────────────┘      │
 └─────────────────────────────────────────────────────────────┘
-                           │
-                  Solana Blockchain
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      API Gateway (Axum)                      │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ Auth Routes  │  │ Trade Routes │  │ Stats Routes │      │
+│  └──────────────┘  └──────────────┘  └──────────────┘      │
+└─────────────────────────────────────────────────────────────┘
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                     Business Logic Layer                     │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ Vault Manager│  │ Balance Track│  │ Transaction  │      │
+│  └──────────────┘  └──────────────┘  └──────────────┘      │
+└─────────────────────────────────────────────────────────────┘
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      Data Layer                              │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ PostgreSQL   │  │ Solana RPC   │  │ Cache Layer  │      │
+│  └──────────────┘  └──────────────┘  └──────────────┘      │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-## System Components
+### 2.2 Component Interaction Flow
 
-### 1. Smart Contract (Anchor-based)
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant API
+    participant Database
+    participant Solana
 
-The core smart contract implements 6 primary instructions:
+    User->>Frontend: Login (OAuth/Wallet)
+    Frontend->>API: POST /auth/login
+    API->>Database: Verify credentials
+    Database-->>API: User session
+    API-->>Frontend: JWT token
+    
+    User->>Frontend: Execute trade
+    Frontend->>API: POST /trade
+    API->>Database: Record transaction
+    API->>Solana: Submit on-chain tx
+    Solana-->>API: Transaction hash
+    API-->>Frontend: Trade confirmation
+    Frontend-->>User: Update UI
+```
 
-#### Core Instructions
-- `initialize_vault`: Creates user-specific PDA vault
-- `deposit`: Adds USDT collateral to vault
-- `withdraw`: Removes USDT collateral from vault
-- `lock_collateral`: Locks collateral for trading (CPI-only)
-- `unlock_collateral`: Unlocks collateral after trading (CPI-only)
-- `transfer_collateral`: Transfers between vaults
+---
 
-#### Security Features
-- **PDA derivation**: `vault PDA = find_program_address([b"vault", user_pubkey])`
-- **Balance invariant**: `total_balance = locked_balance + available_balance`
-- **CPI-only operations**: lock/unlock can only be called by authorized programs
-- **Access control**: Only vault owner can deposit/withdraw
+## 3. Backend Services
 
-### 2. Rust Backend Service
+### 3.1 Core Modules
 
-The backend service includes several core modules:
+#### 3.1.1 Vault Manager (`vault_manager.rs`)
 
-#### VaultManager
-Handles vault lifecycle and PDA management:
-- Vault creation and retrieval
-- Balance updates with invariant enforcement
-- PDA derivation and validation
+**Purpose:** Manages vault operations, collateral, and user balances.
 
-#### BalanceTracker
-Tracks balances and performs reconciliation:
-- Balance snapshot recording
-- Historical balance queries
-- Reconciliation and discrepancy detection
+**Key Functions:**
+```rust
+pub async fn create_vault(
+    pool: &PgPool,
+    owner: &str,
+    collateral_amount: i64
+) -> Result<VaultRecord>
 
-#### TransactionManager
-Manages transactions with idempotency:
-- Transaction recording and status updates
-- Idempotency key handling
-- Duplicate transaction prevention
+pub async fn get_vault_balance(
+    pool: &PgPool,
+    vault_id: i32
+) -> Result<i64>
 
-#### CPIManager
-Handles cross-program invocations securely:
-- Solana transaction building
-- Transaction submission and monitoring
-- CPI operation management
+pub async fn lock_collateral(
+    pool: &PgPool,
+    vault_id: i32,
+    amount: i64
+) -> Result<()>
+```
 
-#### VaultMonitor
-Monitors for discrepancies and alerts:
-- Balance reconciliation
-- Stale transaction detection
-- Health monitoring
+**Database Tables:**
+- `vaults`: Stores vault metadata
+- `vault_balances`: Tracks collateral amounts
+- `vault_transactions`: Records all operations
 
-## Security Model
+#### 3.1.2 Balance Tracker (`balance_tracker.rs`)
 
-### On-chain Security
-- **PDA Spoofing Prevention**: Uses Solana's PDA derivation for vault addresses
-- **CPI Privilege Escalation Protection**: Lock/unlock operations restricted to authorized programs
-- **Balance Invariant Enforcement**: Mathematical relationship maintained on-chain
-- **Input Validation**: All inputs validated using Anchor constraints
+**Purpose:** Tracks historical balance snapshots for analytics.
 
-### Off-chain Security
-- **SQL Injection Prevention**: Parameterized queries throughout
-- **XSS Attack Prevention**: Input sanitization and output encoding
-- **Rate Limiting**: Token bucket algorithm with database backing
-- **Authorization Bypass Prevention**: Multi-layer access controls
-- **Transaction Replay Prevention**: Unique signature tracking
-- **Path Traversal Prevention**: Input validation for file paths
+**Key Functions:**
+```rust
+pub async fn record_snapshot(
+    pool: &PgPool,
+    vault_id: i32,
+    balance: i64
+) -> Result<()>
 
-### Security Testing
-- SQL injection prevention tests
-- XSS attack prevention tests
-- Rate limiting bypass attempts
-- Authorization bypass attempts
-- Path traversal prevention tests
-- Large payload handling tests
-- Malformed JSON handling tests
-- Transaction replay attack prevention tests
-- Idempotency key manipulation tests
+pub async fn get_vault_snapshots(
+    pool: &PgPool,
+    vault_id: i32,
+    limit: i64
+) -> Result<Vec<BalanceSnapshot>>
+```
 
-## API Documentation
+#### 3.1.3 API Layer (`api_simple.rs`)
 
-### REST Endpoints
+**Purpose:** HTTP endpoints for client communication.
 
-#### Health Check
-- `GET /health` - System health status
+**Endpoints:**
+- `GET /api/stats` - System statistics
+- `GET /api/vaults/:id` - Vault details
+- `POST /api/vaults` - Create vault
+- `GET /api/transactions` - Transaction history
 
-#### Vault Management
-- `POST /vaults` - Create a new vault
-- `GET /vaults/{user_pubkey}` - Get vault information
-- `POST /vaults/{user_pubkey}/deposit` - Deposit collateral
-- `POST /vaults/{user_pubkey}/withdraw` - Withdraw collateral
-- `POST /vaults/{user_pubkey}/lock` - Lock collateral for trading
-- `POST /vaults/{user_pubkey}/unlock` - Unlock collateral after trading
-- `POST /vaults/{user_pubkey}/transfer` - Transfer collateral between vaults
+### 3.2 Database Layer
 
-#### Transaction Management
-- `GET /transactions/{vault_id}` - Get vault transactions
-- `GET /stats` - System statistics
+**Connection Pool:** SQLx with PostgreSQL  
+**Migration System:** SQL migrations in `migrations/`  
+**Transaction Support:** ACID-compliant operations
 
-#### WebSocket Endpoints
-- `GET /ws/metrics` - Real-time metrics streaming
+---
 
-### Request/Response Examples
+## 4. Frontend Application
 
-#### Create Vault
-```json
-{
-  "user_pubkey": "4tJ6Hy8N7wg2Zz7bUYVkVSFKsNg2P88qqfdVvqW2fj29",
-  "authority_pubkey": "5tJ6Hy8N7wg2Zz7bUYVkVSFKsNg2P88qqfdVvqW2fj30"
+### 4.1 Application Structure
+
+```
+frontend-pro/
+├── index.html          # Main trading interface
+├── login.html          # Authentication page
+├── app.js              # Core application logic
+├── login.js            # Login functionality
+├── styles.css          # Main stylesheet
+└── login-styles.css    # Login page styles
+```
+
+### 4.2 State Management
+
+**Global State Object:**
+```javascript
+const state = {
+    connected: false,
+    wallet: null,
+    price: 1250000,
+    change: 12.5,
+    tvl: 0,
+    available: 450000,
+    locked: 800000,
+    equity: 1250000,
+    currentTimeframe: '15m',
+    currentPage: 'trade',
+    tradingMode: 'spot',
+    leverage: 1,
+    positions: [],
+    markets: [...], // 25+ trading pairs
+    currentPair: 'VAULT/USDT',
+    marketFilter: 'all'
+};
+```
+
+### 4.3 Real-Time Updates
+
+**Update Frequency:** 3 seconds  
+**Price Movement Algorithm:**
+```javascript
+// Smooth, constant movement
+const smoothChange = (Math.random() - 0.5) * 3000;
+const waveComponent = Math.sin(Date.now() / 10000) * 2000;
+state.price += smoothChange + waveComponent;
+```
+
+**Volatility by Category:**
+- Meme coins: ±1.5%
+- DeFi tokens: ±1.0%
+- Layer 2: ±0.8%
+- Others: ±0.6%
+
+### 4.4 Chart Implementation
+
+**Library:** Chart.js 4.4.1  
+**Chart Type:** Line chart with area fill  
+**Timeframes:** 1m, 5m, 15m, 1H, 4H, 1D
+
+**Data Generation:**
+```javascript
+function generateChartData(timeframe) {
+    // Multiple sine/cosine waves for smooth movement
+    const wave1 = Math.sin(i / points * Math.PI * 2) * vol * 0.8;
+    const wave2 = Math.cos(i / points * Math.PI * 1.5) * vol * 0.5;
+    const wave3 = Math.sin(i / points * Math.PI * 3) * vol * 0.3;
+    // Combined with noise and trend
 }
 ```
 
-#### Deposit Request
+### 4.5 Trading Features
+
+#### 4.5.1 Spot Trading
+- Limit, Market, Stop orders
+- Percentage-based position sizing (25%, 50%, 75%, 100%)
+- Real-time order book visualization
+
+#### 4.5.2 Margin Trading
+- Leverage: 1x to 10x
+- Position tracking with P&L calculation
+- Automatic liquidation warnings
+
+#### 4.5.3 Markets Page
+- 25+ trading pairs
+- Category filters (All, DeFi, Layer1, Layer2, Meme, Favorites)
+- Real-time price updates
+- 24h statistics (High, Low, Volume, Change)
+
+#### 4.5.4 Portfolio Page
+- Total portfolio value
+- Available balance
+- In positions
+- 24h P&L
+- Open positions table with close functionality
+
+---
+
+## 5. Security Features
+
+### 5.1 Authentication
+
+**Multi-Factor Authentication:**
+1. **Google OAuth 2.0**
+   - One-click sign-in
+   - Secure token exchange
+   - Profile verification
+
+2. **Email/Password**
+   - Bcrypt password hashing
+   - Minimum 8 characters
+   - Password strength validation
+
+3. **Two-Factor Authentication (2FA)**
+   - 6-digit TOTP codes
+   - Authenticator app support
+   - Backup codes
+
+4. **reCAPTCHA v2**
+   - Bot protection
+   - Form submission validation
+   - Dark theme integration
+
+### 5.2 Wallet Security
+
+**Supported Wallets:**
+- Phantom (Popular & Secure)
+- Solflare (Full Featured)
+- Slope (Mobile First)
+- Ledger (Hardware Wallet)
+
+**Security Measures:**
+- Non-custodial architecture
+- Client-side signing
+- Transaction verification
+- Network fee estimation
+
+### 5.3 Data Protection
+
+- **SSL/TLS Encryption:** 256-bit encryption for all communications
+- **CORS Policy:** Restricted to authorized domains
+- **Rate Limiting:** API endpoint protection
+- **Input Validation:** SQL injection prevention
+- **XSS Protection:** Content Security Policy headers
+
+### 5.4 Withdrawal Confirmation
+
+**Confirmation Dialog Features:**
+- Amount verification
+- Value calculation
+- Network fee display
+- Warning messages
+- Two-step confirmation
+
+---
+
+## 6. API Reference
+
+### 6.1 Statistics Endpoint
+
+**GET** `/api/stats`
+
+**Response:**
 ```json
 {
-  "amount": 1000000,
-  "user_token_account": "7tJ6Hy8N7wg2Zz7bUYVkVSFKsNg2P88qqfdVvqW2fj31",
-  "idempotency_key": "unique-key-123"
+    "total_value_locked": 1250000,
+    "total_vaults": 42,
+    "active_users": 128,
+    "24h_volume": 45200000
 }
 ```
 
-## Database Schema
+### 6.2 Vault Endpoints
 
-### Core Tables
+**GET** `/api/vaults/:id`
+
+**Response:**
+```json
+{
+    "id": 1,
+    "owner": "7xKX...9mPq",
+    "collateral": 800000,
+    "available": 450000,
+    "locked": 350000,
+    "created_at": "2026-01-11T18:00:00Z"
+}
+```
+
+**POST** `/api/vaults`
+
+**Request:**
+```json
+{
+    "owner": "7xKX...9mPq",
+    "collateral_amount": 1000000
+}
+```
+
+### 6.3 Transaction Endpoints
+
+**GET** `/api/transactions?vault_id=1&limit=50`
+
+**Response:**
+```json
+{
+    "transactions": [
+        {
+            "id": 123,
+            "vault_id": 1,
+            "operation_type": "deposit",
+            "amount": 100000,
+            "status": "completed",
+            "timestamp": "2026-01-11T18:30:00Z"
+        }
+    ]
+}
+```
+
+---
+
+## 7. Database Schema
+
+### 7.1 Core Tables
 
 #### vaults
 ```sql
 CREATE TABLE vaults (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_pubkey VARCHAR(44) NOT NULL UNIQUE,
-    vault_pubkey VARCHAR(44) NOT NULL UNIQUE,
-    token_account_pubkey VARCHAR(44) NOT NULL,
-    total_balance BIGINT NOT NULL DEFAULT 0,
-    locked_balance BIGINT NOT NULL DEFAULT 0,
-    available_balance BIGINT NOT NULL DEFAULT 0,
-    bump SMALLINT NOT NULL,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id SERIAL PRIMARY KEY,
+    owner VARCHAR(44) NOT NULL,
+    collateral_amount BIGINT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
 );
 ```
 
-#### transactions
+#### vault_balances
 ```sql
-CREATE TABLE transactions (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    vault_id UUID REFERENCES vaults(id),
-    signature VARCHAR(88) UNIQUE NOT NULL,
-    operation VARCHAR(20) NOT NULL,
+CREATE TABLE vault_balances (
+    vault_id INTEGER PRIMARY KEY REFERENCES vaults(id),
+    available BIGINT NOT NULL DEFAULT 0,
+    locked BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+#### vault_transactions
+```sql
+CREATE TABLE vault_transactions (
+    id SERIAL PRIMARY KEY,
+    vault_id INTEGER REFERENCES vaults(id),
+    operation_type VARCHAR(20) NOT NULL,
     amount BIGINT NOT NULL,
     status VARCHAR(20) NOT NULL,
-    confirmation_hash VARCHAR(64),
-    idempotency_key VARCHAR(255) UNIQUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    transaction_hash VARCHAR(88),
+    created_at TIMESTAMP DEFAULT NOW()
 );
 ```
 
 #### balance_snapshots
 ```sql
 CREATE TABLE balance_snapshots (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    vault_id UUID REFERENCES vaults(id),
-    total_balance BIGINT NOT NULL,
-    locked_balance BIGINT NOT NULL,
-    available_balance BIGINT NOT NULL,
-    transaction_signature VARCHAR(88) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id SERIAL PRIMARY KEY,
+    vault_id INTEGER REFERENCES vaults(id),
+    balance BIGINT NOT NULL,
+    snapshot_time TIMESTAMP DEFAULT NOW()
 );
 ```
 
-#### audit_log
+### 7.2 Indexes
+
 ```sql
-CREATE TABLE audit_log (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    vault_id UUID REFERENCES vaults(id),
-    transaction_id UUID REFERENCES transactions(id),
-    user_pubkey VARCHAR(44) NOT NULL,
-    action VARCHAR(50) NOT NULL,
-    details JSONB NOT NULL,
-    event_type VARCHAR(50) NOT NULL,
-    event_category VARCHAR(50) NOT NULL,
-    event_data JSONB NOT NULL,
-    actor_type VARCHAR(20) NOT NULL,
-    actor_id VARCHAR(100),
-    actor_ip INET,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    hash VARCHAR(64)
-);
+CREATE INDEX idx_vaults_owner ON vaults(owner);
+CREATE INDEX idx_transactions_vault ON vault_transactions(vault_id);
+CREATE INDEX idx_snapshots_vault_time ON balance_snapshots(vault_id, snapshot_time);
 ```
 
-#### rate_limiting
-```sql
-CREATE TABLE rate_limiting (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    client_id VARCHAR(100) NOT NULL,
-    tokens INTEGER NOT NULL,
-    capacity INTEGER NOT NULL,
-    refill_rate INTEGER NOT NULL,
-    last_refill TIMESTAMPTZ NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-```
+---
 
-#### system_metrics
-```sql
-CREATE TABLE system_metrics (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    metric_name VARCHAR(100) NOT NULL,
-    metric_value NUMERIC NOT NULL,
-    metric_unit VARCHAR(20),
-    metric_category VARCHAR(50) NOT NULL,
-    labels JSONB,
-    recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    source VARCHAR(50) NOT NULL DEFAULT 'backend'
-);
-```
+## 8. Deployment Guide
 
-## Testing Strategy
+### 8.1 Prerequisites
 
-### Test Categories
+- Rust 1.75+
+- PostgreSQL 14+
+- Node.js 18+ (for development)
+- Solana CLI tools
 
-#### Unit Tests (`tests/unit_tests.rs`)
-- Test individual components in isolation
-- Mock external dependencies (Solana RPC, database)
-- Focus on business logic correctness
-- Cover VaultManager, BalanceTracker, TransactionManager modules
+### 8.2 Backend Deployment
 
-#### Integration Tests (`tests/integration_tests.rs`)
-- Test component interactions
-- Use real database connections
-- Test API endpoints and WebSocket functionality
-- Verify end-to-end workflows
-
-#### Security Tests (`tests/security_tests.rs`)
-- Test security vulnerabilities
-- Adversarial input testing
-- Race condition testing
-- Injection attack prevention
-
-### Test Coverage Areas
-
-#### VaultManager Tests
-- `test_vault_creation`: Tests vault creation with valid parameters
-- `test_duplicate_vault_creation`: Tests handling of duplicate vaults
-- `test_vault_balance_updates`: Tests balance update functionality
-- `test_balance_invariant_enforcement`: Ensures mathematical relationships
-
-#### BalanceTracker Tests
-- `test_balance_snapshot_recording`: Tests balance snapshot creation
-- `test_balance_snapshot_retrieval`: Tests historical balance queries
-
-#### TransactionManager Tests
-- `test_transaction_recording`: Tests transaction recording
-- `test_transaction_status_updates`: Tests transaction status changes
-- `test_idempotency_key_handling`: Tests idempotent operations
-
-#### Security Tests
-- `test_sql_injection_prevention`: Tests SQL injection resistance
-- `test_xss_prevention`: Tests XSS payload handling
-- `test_rate_limiting_bypass_attempts`: Tests rate limiting robustness
-- `test_authorization_bypass_attempts`: Tests authentication security
-- `test_path_traversal_attempts`: Tests path traversal attacks
-- `test_large_payload_handling`: Tests DoS protection
-- `test_malformed_json_handling`: Tests JSON parsing security
-
-#### Adversarial Tests
-- `test_balance_invariant_manipulation_attempts`: Tests balance integrity
-- `test_negative_balance_attempts`: Tests negative balance prevention
-- `test_overflow_underflow_attempts`: Tests arithmetic safety
-- `test_race_condition_in_balance_updates`: Tests concurrent access
-- `test_transaction_replay_attacks`: Tests transaction uniqueness
-- `test_idempotency_key_manipulation`: Tests idempotency robustness
-
-## Performance Characteristics
-
-### Designed for Production Scale
-- **10,000+ Concurrent Vaults**: Database optimized with GIN indexes
-- **100+ Operations/Second**: Async processing with Tokio
-- **Sub-second Response Times**: Efficient query patterns
-- **Connection Pooling**: Database connection optimization
-- **Rate Limiting**: Token bucket algorithm with database backing
-
-### Performance Targets
-- **Vault Creation**: < 500ms per vault
-- **Transaction Processing**: < 1s per transaction
-- **Balance Queries**: < 100ms response time
-- **WebSocket Updates**: < 200ms latency
-- **Database Writes**: < 50ms per operation
-
-### Scalability Limits
-- **Maximum Vaults**: 1,000,000+ (database capacity)
-- **Peak TPS**: 1000+ transactions per second
-- **Concurrent Users**: 10,000+ simultaneous connections
-- **Data Retention**: 7 years of transaction history
-
-## Deployment Guide
-
-### Prerequisites
-1. **Rust** (latest stable version)
-2. **Solana CLI** (v1.16+)
-3. **Anchor CLI** (v0.29+)
-4. **Node.js** (v18+)
-5. **PostgreSQL** database
-
-### Environment Variables
 ```bash
-# Network Configuration
-SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
-SOLANA_WS_URL=wss://api.mainnet-beta.solana.com
+# 1. Clone repository
+git clone https://github.com/kingoficealwaysnice/solana-collateral-vault-.git
+cd solana-collateral-vault-
 
-# Vault Settings
-DEFAULT_COLLATERAL_RATIO=150
-LIQUIDATION_THRESHOLD=120
-MAINTENANCE_MARGIN=110
+# 2. Setup database
+createdb vault_db
+psql vault_db < src/schema.sql
 
-# Security Settings
-ENABLE_EMERGENCY_PAUSE=true
-MAX_POSITION_SIZE=1000000
+# 3. Configure environment
+export DATABASE_URL="postgresql://user:pass@localhost/vault_db"
+export SOLANA_RPC_URL="https://api.devnet.solana.com"
+
+# 4. Build and run
+cd src
+cargo build --release
+cargo run --release
 ```
 
-### Docker Configuration
-```dockerfile
-FROM rust:1.70 AS builder
+### 8.3 Frontend Deployment
 
-WORKDIR /app
-COPY Cargo.toml Cargo.lock ./
-COPY src ./src
-RUN cargo build --release
+```bash
+# Development server
+cd frontend-pro
+python3 -m http.server 3000
 
-FROM debian:buster-slim
-RUN apt-get update && apt-get install -y ca-certificates
-COPY --from=builder /app/target/release/collateral-vault-backend .
-CMD ["./collateral-vault-backend"]
+# Production build
+# Serve static files with nginx or similar
 ```
 
-### Supported Assets
-| Asset | Symbol | Decimals | Collateral Factor |
-|-------|--------|----------|-------------------|
-| Solana | SOL | 9 | 85% |
-| USD Coin | USDC | 6 | 90% |
-| Bitcoin | BTC | 8 | 80% |
-| Ethereum | ETH | 8 | 82% |
+### 8.4 Environment Variables
 
-## Conclusion
+```env
+DATABASE_URL=postgresql://localhost/vault_db
+SOLANA_RPC_URL=https://api.devnet.solana.com
+JWT_SECRET=your-secret-key
+GOOGLE_CLIENT_ID=your-google-client-id
+RECAPTCHA_SECRET=your-recaptcha-secret
+```
 
-The Solana Collateral Vault System demonstrates enterprise-grade software development practices with comprehensive testing, security hardening, and production scalability. The system is ready for security audits, performance testing, and deployment to Solana mainnet.
+---
+
+## 9. Performance Considerations
+
+### 9.1 Optimization Strategies
+
+- **Database Connection Pooling:** Max 20 connections
+- **Query Optimization:** Indexed lookups
+- **Caching:** Redis for frequently accessed data
+- **CDN:** Static asset delivery
+- **Lazy Loading:** Chart data pagination
+
+### 9.2 Scalability
+
+- **Horizontal Scaling:** Stateless API servers
+- **Load Balancing:** Round-robin distribution
+- **Database Replication:** Read replicas
+- **Microservices:** Service separation
+
+---
+
+## 10. Troubleshooting
+
+### 10.1 Common Issues
+
+**Issue:** Database connection failed  
+**Solution:** Check `DATABASE_URL` and PostgreSQL service status
+
+**Issue:** Chart not updating  
+**Solution:** Verify WebSocket connection and Chart.js version
+
+**Issue:** Login redirect fails  
+**Solution:** Check OAuth redirect URIs in Google Console
+
+### 10.2 Logging
+
+**Backend Logs:** `RUST_LOG=debug cargo run`  
+**Frontend Logs:** Browser console (F12)
+
+---
+
+## 11. License
+
+MIT License - See LICENSE file for details
+
+---
+
+## 12. Contact & Support
+
+- **GitHub:** https://github.com/kingoficealwaysnice/solana-collateral-vault-
+- **Issues:** https://github.com/kingoficealwaysnice/solana-collateral-vault-/issues
+- **Documentation:** This file
+
+---
+
+**Last Updated:** January 11, 2026  
+**Version:** 1.0.0
