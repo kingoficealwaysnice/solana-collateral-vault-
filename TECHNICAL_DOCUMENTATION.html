@@ -1,0 +1,583 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>TECHNICAL_DOCUMENTATION.md</title>
+    <style>
+        @page { margin: 1in; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+            margin-top: 40px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 5px;
+        }
+        h3 {
+            color: #7f8c8d;
+            margin-top: 20px;
+        }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            line-height: 1.4;
+        }
+        pre code {
+            background: none;
+            color: #ecf0f1;
+            padding: 0;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        blockquote {
+            border-left: 4px solid #3498db;
+            padding-left: 20px;
+            margin-left: 0;
+            color: #555;
+            font-style: italic;
+        }
+        a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .page-break {
+            page-break-after: always;
+        }
+    </style>
+</head>
+<body>
+<h1 id="solana-collateral-vault-technical-documentation">Solana Collateral Vault - Technical Documentation</h1>
+<p><strong>Version:</strong> 1.0.0<br />
+<strong>Date:</strong> January 11, 2026<br />
+<strong>Project:</strong> Professional DeFi Trading Platform</p>
+<hr />
+<h2 id="table-of-contents">Table of Contents</h2>
+<ol>
+<li><a href="#system-overview">System Overview</a></li>
+<li><a href="#architecture">Architecture</a></li>
+<li><a href="#backend-services">Backend Services</a></li>
+<li><a href="#frontend-application">Frontend Application</a></li>
+<li><a href="#security-features">Security Features</a></li>
+<li><a href="#api-reference">API Reference</a></li>
+<li><a href="#database-schema">Database Schema</a></li>
+<li><a href="#deployment-guide">Deployment Guide</a></li>
+</ol>
+<hr />
+<h2 id="1-system-overview">1. System Overview</h2>
+<h3 id="11-project-description">1.1 Project Description</h3>
+<p>The Solana Collateral Vault is a professional-grade DeFi trading platform built on the Solana blockchain. It provides users with a Binance/Exness-style trading interface featuring real-time price charts, multi-asset trading, margin capabilities, and comprehensive portfolio management.</p>
+<h3 id="12-technology-stack">1.2 Technology Stack</h3>
+<p><strong>Backend:</strong>
+- <strong>Language:</strong> Rust 1.75+
+- <strong>Web Framework:</strong> Axum 0.7
+- <strong>Database:</strong> PostgreSQL 14+
+- <strong>Blockchain:</strong> Solana (Devnet/Mainnet)
+- <strong>Authentication:</strong> JWT, OAuth 2.0</p>
+<p><strong>Frontend:</strong>
+- <strong>Core:</strong> HTML5, CSS3, Vanilla JavaScript
+- <strong>Charting:</strong> Chart.js 4.4.1
+- <strong>Styling:</strong> Custom CSS with Glassmorphism
+- <strong>Authentication:</strong> Google OAuth, reCAPTCHA v2</p>
+<p><strong>Infrastructure:</strong>
+- <strong>API Server:</strong> Port 8080
+- <strong>Frontend Server:</strong> Port 3000
+- <strong>Database:</strong> PostgreSQL on port 5432</p>
+<h3 id="13-key-features">1.3 Key Features</h3>
+<ul>
+<li>✅ Real-time trading with 25+ cryptocurrencies</li>
+<li>✅ Professional charting with 6 timeframes (1m, 5m, 15m, 1H, 4H, 1D)</li>
+<li>✅ Margin trading with 1x-10x leverage</li>
+<li>✅ Multi-page navigation (Trade, Markets, Portfolio)</li>
+<li>✅ Secure authentication (Google OAuth, 2FA, reCAPTCHA)</li>
+<li>✅ Wallet integration (Phantom, Solflare, Slope, Ledger)</li>
+<li>✅ Real-time price updates every 3 seconds</li>
+<li>✅ Category-based market filtering (DeFi, Layer1, Layer2, Meme)</li>
+</ul>
+<hr />
+<h2 id="2-architecture">2. Architecture</h2>
+<h3 id="21-system-architecture">2.1 System Architecture</h3>
+<div class="codehilite"><pre><span></span><code>┌─────────────────────────────────────────────────────────────┐
+│                        Client Layer                          │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ Login Page   │  │ Trading UI   │  │ Portfolio    │      │
+│  │ (OAuth/2FA)  │  │ (Real-time)  │  │ (Positions)  │      │
+│  └──────────────┘  └──────────────┘  └──────────────┘      │
+└─────────────────────────────────────────────────────────────┘
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      API Gateway (Axum)                      │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ Auth Routes  │  │ Trade Routes │  │ Stats Routes │      │
+│  └──────────────┘  └──────────────┘  └──────────────┘      │
+└─────────────────────────────────────────────────────────────┘
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                     Business Logic Layer                     │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ Vault Manager│  │ Balance Track│  │ Transaction  │      │
+│  └──────────────┘  └──────────────┘  └──────────────┘      │
+└─────────────────────────────────────────────────────────────┘
+                            ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      Data Layer                              │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ PostgreSQL   │  │ Solana RPC   │  │ Cache Layer  │      │
+│  └──────────────┘  └──────────────┘  └──────────────┘      │
+└─────────────────────────────────────────────────────────────┘
+</code></pre></div>
+
+<h3 id="22-component-interaction-flow">2.2 Component Interaction Flow</h3>
+<div class="codehilite"><pre><span></span><code><span class="n">sequenceDiagram</span>
+<span class="w">    </span><span class="n">participant</span><span class="w"> </span><span class="n">User</span>
+<span class="w">    </span><span class="n">participant</span><span class="w"> </span><span class="n">Frontend</span>
+<span class="w">    </span><span class="n">participant</span><span class="w"> </span><span class="n">API</span>
+<span class="w">    </span><span class="n">participant</span><span class="w"> </span><span class="n">Database</span>
+<span class="w">    </span><span class="n">participant</span><span class="w"> </span><span class="n">Solana</span>
+
+<span class="w">    </span><span class="n">User</span><span class="o">-&gt;&gt;</span><span class="n">Frontend</span><span class="o">:</span><span class="w"> </span><span class="n">Login</span><span class="w"> </span><span class="p">(</span><span class="n">OAuth</span><span class="o">/</span><span class="n">Wallet</span><span class="p">)</span>
+<span class="w">    </span><span class="n">Frontend</span><span class="o">-&gt;&gt;</span><span class="n">API</span><span class="o">:</span><span class="w"> </span><span class="n">POST</span><span class="w"> </span><span class="o">/</span><span class="n">auth</span><span class="o">/</span><span class="n">login</span>
+<span class="w">    </span><span class="n">API</span><span class="o">-&gt;&gt;</span><span class="n">Database</span><span class="o">:</span><span class="w"> </span><span class="n">Verify</span><span class="w"> </span><span class="n">credentials</span>
+<span class="w">    </span><span class="n">Database</span><span class="o">--&gt;&gt;</span><span class="n">API</span><span class="o">:</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="n">session</span>
+<span class="w">    </span><span class="n">API</span><span class="o">--&gt;&gt;</span><span class="n">Frontend</span><span class="o">:</span><span class="w"> </span><span class="n">JWT</span><span class="w"> </span><span class="kt">token</span>
+
+<span class="w">    </span><span class="n">User</span><span class="o">-&gt;&gt;</span><span class="n">Frontend</span><span class="o">:</span><span class="w"> </span><span class="n">Execute</span><span class="w"> </span><span class="n">trade</span>
+<span class="w">    </span><span class="n">Frontend</span><span class="o">-&gt;&gt;</span><span class="n">API</span><span class="o">:</span><span class="w"> </span><span class="n">POST</span><span class="w"> </span><span class="o">/</span><span class="n">trade</span>
+<span class="w">    </span><span class="n">API</span><span class="o">-&gt;&gt;</span><span class="n">Database</span><span class="o">:</span><span class="w"> </span><span class="kd">Record </span><span class="n">transaction</span>
+<span class="w">    </span><span class="n">API</span><span class="o">-&gt;&gt;</span><span class="n">Solana</span><span class="o">:</span><span class="w"> </span><span class="n">Submit</span><span class="w"> </span><span class="n">on</span><span class="o">-</span><span class="n">chain</span><span class="w"> </span><span class="n">tx</span>
+<span class="w">    </span><span class="n">Solana</span><span class="o">--&gt;&gt;</span><span class="n">API</span><span class="o">:</span><span class="w"> </span><span class="n">Transaction</span><span class="w"> </span><span class="nf">hash</span>
+<span class="w">    </span><span class="n">API</span><span class="o">--&gt;&gt;</span><span class="n">Frontend</span><span class="o">:</span><span class="w"> </span><span class="n">Trade</span><span class="w"> </span><span class="n">confirmation</span>
+<span class="w">    </span><span class="n">Frontend</span><span class="o">--&gt;&gt;</span><span class="n">User</span><span class="o">:</span><span class="w"> </span><span class="n">Update</span><span class="w"> </span><span class="n">UI</span>
+</code></pre></div>
+
+<hr />
+<h2 id="3-backend-services">3. Backend Services</h2>
+<h3 id="31-core-modules">3.1 Core Modules</h3>
+<h4 id="311-vault-manager-vault_managerrs">3.1.1 Vault Manager (<code>vault_manager.rs</code>)</h4>
+<p><strong>Purpose:</strong> Manages vault operations, collateral, and user balances.</p>
+<p><strong>Key Functions:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="k">pub</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">create_vault</span><span class="p">(</span>
+<span class="w">    </span><span class="n">pool</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">PgPool</span><span class="p">,</span>
+<span class="w">    </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">,</span>
+<span class="w">    </span><span class="n">collateral_amount</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span>
+<span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="n">VaultRecord</span><span class="o">&gt;</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">get_vault_balance</span><span class="p">(</span>
+<span class="w">    </span><span class="n">pool</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">PgPool</span><span class="p">,</span>
+<span class="w">    </span><span class="n">vault_id</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span>
+<span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="kt">i64</span><span class="o">&gt;</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">lock_collateral</span><span class="p">(</span>
+<span class="w">    </span><span class="n">pool</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">PgPool</span><span class="p">,</span>
+<span class="w">    </span><span class="n">vault_id</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="p">,</span>
+<span class="w">    </span><span class="n">amount</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span>
+<span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">()</span><span class="o">&gt;</span>
+</code></pre></div>
+
+<p><strong>Database Tables:</strong>
+- <code>vaults</code>: Stores vault metadata
+- <code>vault_balances</code>: Tracks collateral amounts
+- <code>vault_transactions</code>: Records all operations</p>
+<h4 id="312-balance-tracker-balance_trackerrs">3.1.2 Balance Tracker (<code>balance_tracker.rs</code>)</h4>
+<p><strong>Purpose:</strong> Tracks historical balance snapshots for analytics.</p>
+<p><strong>Key Functions:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="k">pub</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">record_snapshot</span><span class="p">(</span>
+<span class="w">    </span><span class="n">pool</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">PgPool</span><span class="p">,</span>
+<span class="w">    </span><span class="n">vault_id</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="p">,</span>
+<span class="w">    </span><span class="n">balance</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span>
+<span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">()</span><span class="o">&gt;</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">get_vault_snapshots</span><span class="p">(</span>
+<span class="w">    </span><span class="n">pool</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">PgPool</span><span class="p">,</span>
+<span class="w">    </span><span class="n">vault_id</span><span class="p">:</span><span class="w"> </span><span class="kt">i32</span><span class="p">,</span>
+<span class="w">    </span><span class="n">limit</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span>
+<span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="nb">Vec</span><span class="o">&lt;</span><span class="n">BalanceSnapshot</span><span class="o">&gt;&gt;</span>
+</code></pre></div>
+
+<h4 id="313-api-layer-api_simplers">3.1.3 API Layer (<code>api_simple.rs</code>)</h4>
+<p><strong>Purpose:</strong> HTTP endpoints for client communication.</p>
+<p><strong>Endpoints:</strong>
+- <code>GET /api/stats</code> - System statistics
+- <code>GET /api/vaults/:id</code> - Vault details
+- <code>POST /api/vaults</code> - Create vault
+- <code>GET /api/transactions</code> - Transaction history</p>
+<h3 id="32-database-layer">3.2 Database Layer</h3>
+<p><strong>Connection Pool:</strong> SQLx with PostgreSQL<br />
+<strong>Migration System:</strong> SQL migrations in <code>migrations/</code><br />
+<strong>Transaction Support:</strong> ACID-compliant operations</p>
+<hr />
+<h2 id="4-frontend-application">4. Frontend Application</h2>
+<h3 id="41-application-structure">4.1 Application Structure</h3>
+<div class="codehilite"><pre><span></span><code>frontend-pro/
+├── index.html          # Main trading interface
+├── login.html          # Authentication page
+├── app.js              # Core application logic
+├── login.js            # Login functionality
+├── styles.css          # Main stylesheet
+└── login-styles.css    # Login page styles
+</code></pre></div>
+
+<h3 id="42-state-management">4.2 State Management</h3>
+<p><strong>Global State Object:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">connected</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">wallet</span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">1250000</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">change</span><span class="o">:</span><span class="w"> </span><span class="mf">12.5</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">tvl</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">available</span><span class="o">:</span><span class="w"> </span><span class="mf">450000</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">locked</span><span class="o">:</span><span class="w"> </span><span class="mf">800000</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">equity</span><span class="o">:</span><span class="w"> </span><span class="mf">1250000</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">currentTimeframe</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;15m&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">currentPage</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;trade&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">tradingMode</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;spot&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">leverage</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">positions</span><span class="o">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">    </span><span class="nx">markets</span><span class="o">:</span><span class="w"> </span><span class="p">[...],</span><span class="w"> </span><span class="c1">// 25+ trading pairs</span>
+<span class="w">    </span><span class="nx">currentPair</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;VAULT/USDT&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">marketFilter</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;all&#39;</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<h3 id="43-real-time-updates">4.3 Real-Time Updates</h3>
+<p><strong>Update Frequency:</strong> 3 seconds<br />
+<strong>Price Movement Algorithm:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="c1">// Smooth, constant movement</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">smoothChange</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">0.5</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">3000</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">waveComponent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">sin</span><span class="p">(</span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">10000</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2000</span><span class="p">;</span>
+<span class="nx">state</span><span class="p">.</span><span class="nx">price</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">smoothChange</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">waveComponent</span><span class="p">;</span>
+</code></pre></div>
+
+<p><strong>Volatility by Category:</strong>
+- Meme coins: ±1.5%
+- DeFi tokens: ±1.0%
+- Layer 2: ±0.8%
+- Others: ±0.6%</p>
+<h3 id="44-chart-implementation">4.4 Chart Implementation</h3>
+<p><strong>Library:</strong> Chart.js 4.4.1<br />
+<strong>Chart Type:</strong> Line chart with area fill<br />
+<strong>Timeframes:</strong> 1m, 5m, 15m, 1H, 4H, 1D</p>
+<p><strong>Data Generation:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">generateChartData</span><span class="p">(</span><span class="nx">timeframe</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Multiple sine/cosine waves for smooth movement</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">wave1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">sin</span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">points</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">PI</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">vol</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.8</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">wave2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">cos</span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">points</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">PI</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1.5</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">vol</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.5</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">wave3</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">sin</span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">points</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">PI</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">3</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">vol</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.3</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// Combined with noise and trend</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="45-trading-features">4.5 Trading Features</h3>
+<h4 id="451-spot-trading">4.5.1 Spot Trading</h4>
+<ul>
+<li>Limit, Market, Stop orders</li>
+<li>Percentage-based position sizing (25%, 50%, 75%, 100%)</li>
+<li>Real-time order book visualization</li>
+</ul>
+<h4 id="452-margin-trading">4.5.2 Margin Trading</h4>
+<ul>
+<li>Leverage: 1x to 10x</li>
+<li>Position tracking with P&amp;L calculation</li>
+<li>Automatic liquidation warnings</li>
+</ul>
+<h4 id="453-markets-page">4.5.3 Markets Page</h4>
+<ul>
+<li>25+ trading pairs</li>
+<li>Category filters (All, DeFi, Layer1, Layer2, Meme, Favorites)</li>
+<li>Real-time price updates</li>
+<li>24h statistics (High, Low, Volume, Change)</li>
+</ul>
+<h4 id="454-portfolio-page">4.5.4 Portfolio Page</h4>
+<ul>
+<li>Total portfolio value</li>
+<li>Available balance</li>
+<li>In positions</li>
+<li>24h P&amp;L</li>
+<li>Open positions table with close functionality</li>
+</ul>
+<hr />
+<h2 id="5-security-features">5. Security Features</h2>
+<h3 id="51-authentication">5.1 Authentication</h3>
+<p><strong>Multi-Factor Authentication:</strong>
+1. <strong>Google OAuth 2.0</strong>
+   - One-click sign-in
+   - Secure token exchange
+   - Profile verification</p>
+<ol>
+<li><strong>Email/Password</strong></li>
+<li>Bcrypt password hashing</li>
+<li>Minimum 8 characters</li>
+<li>
+<p>Password strength validation</p>
+</li>
+<li>
+<p><strong>Two-Factor Authentication (2FA)</strong></p>
+</li>
+<li>6-digit TOTP codes</li>
+<li>Authenticator app support</li>
+<li>
+<p>Backup codes</p>
+</li>
+<li>
+<p><strong>reCAPTCHA v2</strong></p>
+</li>
+<li>Bot protection</li>
+<li>Form submission validation</li>
+<li>Dark theme integration</li>
+</ol>
+<h3 id="52-wallet-security">5.2 Wallet Security</h3>
+<p><strong>Supported Wallets:</strong>
+- Phantom (Popular &amp; Secure)
+- Solflare (Full Featured)
+- Slope (Mobile First)
+- Ledger (Hardware Wallet)</p>
+<p><strong>Security Measures:</strong>
+- Non-custodial architecture
+- Client-side signing
+- Transaction verification
+- Network fee estimation</p>
+<h3 id="53-data-protection">5.3 Data Protection</h3>
+<ul>
+<li><strong>SSL/TLS Encryption:</strong> 256-bit encryption for all communications</li>
+<li><strong>CORS Policy:</strong> Restricted to authorized domains</li>
+<li><strong>Rate Limiting:</strong> API endpoint protection</li>
+<li><strong>Input Validation:</strong> SQL injection prevention</li>
+<li><strong>XSS Protection:</strong> Content Security Policy headers</li>
+</ul>
+<h3 id="54-withdrawal-confirmation">5.4 Withdrawal Confirmation</h3>
+<p><strong>Confirmation Dialog Features:</strong>
+- Amount verification
+- Value calculation
+- Network fee display
+- Warning messages
+- Two-step confirmation</p>
+<hr />
+<h2 id="6-api-reference">6. API Reference</h2>
+<h3 id="61-statistics-endpoint">6.1 Statistics Endpoint</h3>
+<p><strong>GET</strong> <code>/api/stats</code></p>
+<p><strong>Response:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;total_value_locked&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1250000</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;total_vaults&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;active_users&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">128</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;24h_volume&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">45200000</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="62-vault-endpoints">6.2 Vault Endpoints</h3>
+<p><strong>GET</strong> <code>/api/vaults/:id</code></p>
+<p><strong>Response:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;owner&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;7xKX...9mPq&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;collateral&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">800000</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;available&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">450000</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;locked&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">350000</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;created_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-01-11T18:00:00Z&quot;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>POST</strong> <code>/api/vaults</code></p>
+<p><strong>Request:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;owner&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;7xKX...9mPq&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;collateral_amount&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1000000</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="63-transaction-endpoints">6.3 Transaction Endpoints</h3>
+<p><strong>GET</strong> <code>/api/transactions?vault_id=1&amp;limit=50</code></p>
+<p><strong>Response:</strong></p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;transactions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">123</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;vault_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;operation_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;deposit&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;amount&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100000</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;status&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;completed&quot;</span><span class="p">,</span>
+<span class="w">            </span><span class="nt">&quot;timestamp&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-01-11T18:30:00Z&quot;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="7-database-schema">7. Database Schema</h2>
+<h3 id="71-core-tables">7.1 Core Tables</h3>
+<h4 id="vaults">vaults</h4>
+<div class="codehilite"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">vaults</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">SERIAL</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="k">owner</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">44</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">collateral_amount</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">NOW</span><span class="p">(),</span>
+<span class="w">    </span><span class="n">updated_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h4 id="vault_balances">vault_balances</h4>
+<div class="codehilite"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">vault_balances</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">vault_id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">vaults</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
+<span class="w">    </span><span class="n">available</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="n">locked</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<span class="w">    </span><span class="n">updated_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h4 id="vault_transactions">vault_transactions</h4>
+<div class="codehilite"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">vault_transactions</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">SERIAL</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">vault_id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">vaults</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
+<span class="w">    </span><span class="n">operation_type</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">amount</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">transaction_hash</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">88</span><span class="p">),</span>
+<span class="w">    </span><span class="n">created_at</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h4 id="balance_snapshots">balance_snapshots</h4>
+<div class="codehilite"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">balance_snapshots</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id</span><span class="w"> </span><span class="nb">SERIAL</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">vault_id</span><span class="w"> </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">vaults</span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
+<span class="w">    </span><span class="n">balance</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">snapshot_time</span><span class="w"> </span><span class="k">TIMESTAMP</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<h3 id="72-indexes">7.2 Indexes</h3>
+<div class="codehilite"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_vaults_owner</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">vaults</span><span class="p">(</span><span class="k">owner</span><span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_transactions_vault</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">vault_transactions</span><span class="p">(</span><span class="n">vault_id</span><span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">idx_snapshots_vault_time</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">balance_snapshots</span><span class="p">(</span><span class="n">vault_id</span><span class="p">,</span><span class="w"> </span><span class="n">snapshot_time</span><span class="p">);</span>
+</code></pre></div>
+
+<hr />
+<h2 id="8-deployment-guide">8. Deployment Guide</h2>
+<h3 id="81-prerequisites">8.1 Prerequisites</h3>
+<ul>
+<li>Rust 1.75+</li>
+<li>PostgreSQL 14+</li>
+<li>Node.js 18+ (for development)</li>
+<li>Solana CLI tools</li>
+</ul>
+<h3 id="82-backend-deployment">8.2 Backend Deployment</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 1. Clone repository</span>
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/kingoficealwaysnice/solana-collateral-vault-.git
+<span class="nb">cd</span><span class="w"> </span>solana-collateral-vault-
+
+<span class="c1"># 2. Setup database</span>
+createdb<span class="w"> </span>vault_db
+psql<span class="w"> </span>vault_db<span class="w"> </span>&lt;<span class="w"> </span>src/schema.sql
+
+<span class="c1"># 3. Configure environment</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">DATABASE_URL</span><span class="o">=</span><span class="s2">&quot;postgresql://user:pass@localhost/vault_db&quot;</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">SOLANA_RPC_URL</span><span class="o">=</span><span class="s2">&quot;https://api.devnet.solana.com&quot;</span>
+
+<span class="c1"># 4. Build and run</span>
+<span class="nb">cd</span><span class="w"> </span>src
+cargo<span class="w"> </span>build<span class="w"> </span>--release
+cargo<span class="w"> </span>run<span class="w"> </span>--release
+</code></pre></div>
+
+<h3 id="83-frontend-deployment">8.3 Frontend Deployment</h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Development server</span>
+<span class="nb">cd</span><span class="w"> </span>frontend-pro
+python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">3000</span>
+
+<span class="c1"># Production build</span>
+<span class="c1"># Serve static files with nginx or similar</span>
+</code></pre></div>
+
+<h3 id="84-environment-variables">8.4 Environment Variables</h3>
+<div class="codehilite"><pre><span></span><code>DATABASE_URL=postgresql://localhost/vault_db
+SOLANA_RPC_URL=https://api.devnet.solana.com
+JWT_SECRET=your-secret-key
+GOOGLE_CLIENT_ID=your-google-client-id
+RECAPTCHA_SECRET=your-recaptcha-secret
+</code></pre></div>
+
+<hr />
+<h2 id="9-performance-considerations">9. Performance Considerations</h2>
+<h3 id="91-optimization-strategies">9.1 Optimization Strategies</h3>
+<ul>
+<li><strong>Database Connection Pooling:</strong> Max 20 connections</li>
+<li><strong>Query Optimization:</strong> Indexed lookups</li>
+<li><strong>Caching:</strong> Redis for frequently accessed data</li>
+<li><strong>CDN:</strong> Static asset delivery</li>
+<li><strong>Lazy Loading:</strong> Chart data pagination</li>
+</ul>
+<h3 id="92-scalability">9.2 Scalability</h3>
+<ul>
+<li><strong>Horizontal Scaling:</strong> Stateless API servers</li>
+<li><strong>Load Balancing:</strong> Round-robin distribution</li>
+<li><strong>Database Replication:</strong> Read replicas</li>
+<li><strong>Microservices:</strong> Service separation</li>
+</ul>
+<hr />
+<h2 id="10-troubleshooting">10. Troubleshooting</h2>
+<h3 id="101-common-issues">10.1 Common Issues</h3>
+<p><strong>Issue:</strong> Database connection failed<br />
+<strong>Solution:</strong> Check <code>DATABASE_URL</code> and PostgreSQL service status</p>
+<p><strong>Issue:</strong> Chart not updating<br />
+<strong>Solution:</strong> Verify WebSocket connection and Chart.js version</p>
+<p><strong>Issue:</strong> Login redirect fails<br />
+<strong>Solution:</strong> Check OAuth redirect URIs in Google Console</p>
+<h3 id="102-logging">10.2 Logging</h3>
+<p><strong>Backend Logs:</strong> <code>RUST_LOG=debug cargo run</code><br />
+<strong>Frontend Logs:</strong> Browser console (F12)</p>
+<hr />
+<h2 id="11-license">11. License</h2>
+<p>MIT License - See LICENSE file for details</p>
+<hr />
+<h2 id="12-contact-support">12. Contact &amp; Support</h2>
+<ul>
+<li><strong>GitHub:</strong> https://github.com/kingoficealwaysnice/solana-collateral-vault-</li>
+<li><strong>Issues:</strong> https://github.com/kingoficealwaysnice/solana-collateral-vault-/issues</li>
+<li><strong>Documentation:</strong> This file</li>
+</ul>
+<hr />
+<p><strong>Last Updated:</strong> January 11, 2026<br />
+<strong>Version:</strong> 1.0.0</p>
+</body>
+</html>
