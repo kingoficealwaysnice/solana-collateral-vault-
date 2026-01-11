@@ -8,12 +8,21 @@ use solana_sdk::{
     commitment_config::CommitmentConfig,
     system_instruction,
     compute_budget::ComputeBudgetInstruction,
+    system_program,
+};
+use anchor_spl::{
+    token::{Token, ID as TOKEN_PROGRAM_ID},
+    associated_token::{AssociatedToken, ID as ASSOCIATED_TOKEN_PROGRAM_ID},
 };
 use solana_program::instruction::Instruction as ProgramInstruction;
 use anchor_client::{
     Client as AnchorClient,
     Cluster,
     Program,
+};
+use anchor_client::anchor_lang::{
+    ToAccountMetas,
+    InstructionData,
 };
 use std::str::FromStr;
 use std::sync::Arc;
@@ -23,10 +32,10 @@ use tracing::{info, warn, error};
 
 pub struct TransactionBuilder {
     rpc_client: Arc<RpcClient>,
-    anchor_client: Arc<AnchorClient>,
-    program: Program,
+    anchor_client: Arc<AnchorClient<Arc<Keypair>>>,
+    program: Program<Arc<Keypair>>,
     rate_limiter: Arc<Semaphore>,
-    payer: Keypair,
+    payer: Arc<Keypair>,
     program_id: Pubkey,
 }
 
@@ -42,13 +51,16 @@ impl TransactionBuilder {
             CommitmentConfig::confirmed(),
         ));
         
+        let payer_keypair = Arc::new(payer_keypair);
+        
         let anchor_client = Arc::new(AnchorClient::new_with_options(
             Cluster::Custom(rpc_url.to_string(), rpc_url.to_string()),
             payer_keypair.clone(),
             CommitmentConfig::confirmed(),
         ));
         
-        let program = anchor_client.program(program_id)?;
+        let program = anchor_client.program(program_id)
+            .map_err(|e| VaultError::TransactionFailed(format!("Failed to get program: {}", e)))?;
         
         Ok(Self {
             rpc_client,
@@ -58,6 +70,11 @@ impl TransactionBuilder {
             payer: payer_keypair,
             program_id,
         })
+    }
+    
+    /// Get a reference to the RPC client
+    pub fn rpc_client(&self) -> &Arc<RpcClient> {
+        &self.rpc_client
     }
     
     /// Build initialize vault transaction
@@ -90,8 +107,9 @@ impl TransactionBuilder {
             user: user_pubkey,
             authority: authority_pubkey,
             usdt_mint,
-            token_program: spl_token::id(),
-            system_program: system_program::id(),
+            token_program: TOKEN_PROGRAM_ID,
+            associated_token_program: ASSOCIATED_TOKEN_PROGRAM_ID,
+            system_program: solana_sdk::system_program::id(),
             rent: solana_sdk::sysvar::rent::id(),
         };
         
@@ -144,7 +162,7 @@ impl TransactionBuilder {
             vault_token_account,
             user_token_account,
             user: user_pubkey,
-            token_program: spl_token::id(),
+            token_program: TOKEN_PROGRAM_ID,
         };
         
         let data = collateral_vault::instruction::Deposit { amount };
@@ -193,7 +211,7 @@ impl TransactionBuilder {
             vault_token_account,
             user_token_account,
             user: user_pubkey,
-            token_program: spl_token::id(),
+            token_program: TOKEN_PROGRAM_ID,
         };
         
         let data = collateral_vault::instruction::Withdraw { amount };
@@ -235,7 +253,7 @@ impl TransactionBuilder {
         // Build instruction
         let accounts = collateral_vault::accounts::LockCollateral {
             vault: vault_pubkey,
-            authority: authority_keypair.pubkey(),
+            trading_program: authority_keypair.pubkey(),
         };
         
         let data = collateral_vault::instruction::LockCollateral { amount };
@@ -277,7 +295,7 @@ impl TransactionBuilder {
         // Build instruction
         let accounts = collateral_vault::accounts::UnlockCollateral {
             vault: vault_pubkey,
-            authority: authority_keypair.pubkey(),
+            trading_program: authority_keypair.pubkey(),
         };
         
         let data = collateral_vault::instruction::UnlockCollateral { amount };
@@ -325,10 +343,7 @@ impl TransactionBuilder {
         let accounts = collateral_vault::accounts::TransferCollateral {
             source_vault: source_vault_pubkey,
             destination_vault: destination_vault_pubkey,
-            source_token_account,
-            destination_token_account,
-            authority: authority_keypair.pubkey(),
-            token_program: spl_token::id(),
+            trading_program: authority_keypair.pubkey(),
         };
         
         let data = collateral_vault::instruction::TransferCollateral { amount };
@@ -367,8 +382,8 @@ impl TransactionBuilder {
     /// Estimate transaction cost
     pub fn estimate_transaction_cost(&self, built_tx: &BuiltTransaction) -> u64 {
         // Base fee + compute unit cost
-        let base_fee = 5000; // Lamports
-        let compute_cost = built_tx.estimated_compute_units * 1; // 1 lamport per compute unit
+        let base_fee = 5000u64; // Lamports
+        let compute_cost = (built_tx.estimated_compute_units * 1) as u64; // 1 lamport per compute unit
         base_fee + compute_cost
     }
 }

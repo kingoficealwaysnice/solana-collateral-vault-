@@ -6,7 +6,10 @@ use sqlx::Error as SqlxError;
 #[derive(Error, Debug)]
 pub enum VaultError {
     #[error("Database error: {0}")]
-    DatabaseError(#[from] SqlxError),
+    DatabaseError(String),
+    
+    #[error("SQLx error: {0}")]
+    SqlxError(#[from] SqlxError),
     
     #[error("Solana client error: {0}")]
     SolanaClientError(#[from] ClientError),
@@ -19,6 +22,12 @@ pub enum VaultError {
     
     #[error("Vault not found: {0}")]
     VaultNotFound(String),
+    
+    #[error("Not found: {0}")]
+    NotFound(String),
+    
+    #[error("Invalid input: {0}")]
+    InvalidInput(String),
     
     #[error("Insufficient balance: available={available}, required={required}")]
     InsufficientBalance { available: u64, required: u64 },

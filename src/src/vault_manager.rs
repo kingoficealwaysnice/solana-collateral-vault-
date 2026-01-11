@@ -67,6 +67,21 @@ impl VaultManager {
         Ok(vault)
     }
     
+    /// Convenience method for creating a vault with string parameters (for tests)
+    pub async fn create_vault_simple(&self, user_pubkey: &str, vault_pubkey: &str, token_account_pubkey: &str) -> Result<Vault> {
+        let request = VaultCreateRequest {
+            user_pubkey: user_pubkey.to_string(),
+            authority: user_pubkey.to_string(), // Use user as authority for tests
+        };
+        
+        let vault_pubkey_obj = Pubkey::from_str(vault_pubkey)
+            .map_err(|_| VaultError::ValidationError("Invalid vault pubkey".to_string()))?;
+        let token_account_obj = Pubkey::from_str(token_account_pubkey)
+            .map_err(|_| VaultError::ValidationError("Invalid token account pubkey".to_string()))?;
+        
+        self.create_vault(request, vault_pubkey_obj, token_account_obj, 255).await
+    }
+    
     /// Get vault by user pubkey
     pub async fn get_vault_by_user(&self, user_pubkey: &str) -> Result<Option<Vault>> {
         match self.vault_repo.get_vault_by_user(user_pubkey).await {
@@ -87,6 +102,11 @@ impl VaultManager {
     /// Get vault by ID
     pub async fn get_vault_by_id(&self, vault_id: Uuid) -> Result<Vault> {
         self.vault_repo.get_vault_by_id(vault_id).await
+    }
+
+    /// Get transaction repository for direct transaction operations
+    pub fn transaction_manager(&self) -> &TransactionRepository {
+        &self.transaction_repo
     }
     
     /// Update vault balances with audit logging
@@ -131,7 +151,11 @@ impl VaultManager {
     
     /// Deactivate vault (emergency shutdown)
     pub async fn deactivate_vault(&self, vault_id: Uuid, reason: &str) -> Result<Vault> {
-        let vault = self.vault_repo.deactivate_vault(vault_id).await?;
+        // Get the vault first for audit logging
+        let vault = self.vault_repo.get_vault_by_id(vault_id).await?;
+        
+        // Deactivate the vault
+        self.vault_repo.deactivate_vault(vault_id).await?;
         
         // Log emergency action
         self.audit_repo.log_event(
@@ -147,7 +171,7 @@ impl VaultManager {
     
     /// Get all active vaults (for monitoring)
     pub async fn get_active_vaults(&self, limit: i64, offset: i64) -> Result<Vec<Vault>> {
-        self.vault_repo.get_active_vaults(limit as i32, offset as i32).await
+        self.vault_repo.get_active_vaults(limit, offset).await
     }
     
     /// Get total value locked across all vaults
@@ -177,7 +201,7 @@ impl VaultManager {
             block_height,
             Utc::now(),
         )
-        .fetch_one(&self.vault_repo.pool)
+        .fetch_one(self.vault_repo.pool())
         .await
         .map_err(|e| VaultError::DatabaseError(format!("Failed to create balance snapshot: {}", e)))?;
         
@@ -264,11 +288,10 @@ impl TransactionManager {
     
     /// Get pending transactions
     pub async fn get_pending_transactions(&self, limit: i64) -> Result<Vec<TransactionRecord>> {
-        // This would need to be implemented in TransactionRepository
-        let transactions = sqlx::query_as!(
-            TransactionRecord,
+        // Use the transaction repository method instead
+        let rows = sqlx::query!(
             r#"
-            SELECT id, vault_id, operation_type, amount, signature, status, error_message, idempotency_key, created_at, updated_at
+            SELECT id, vault_id, operation_type::TEXT as operation_type, amount, tx_signature, status::TEXT as status, error_message, created_at, updated_at
             FROM transaction_records 
             WHERE status = 'pending' 
             ORDER BY created_at ASC 
@@ -276,16 +299,43 @@ impl TransactionManager {
             "#,
             limit
         )
-        .fetch_all(&self.transaction_repo.pool)
+        .fetch_all(self.transaction_repo.pool())
         .await
         .map_err(|e| VaultError::DatabaseError(format!("Failed to get pending transactions: {}", e)))?;
+        
+        let transactions: Vec<TransactionRecord> = rows.into_iter().map(|row| TransactionRecord {
+            id: row.id,
+            vault_id: row.vault_id,
+            transaction_type: match row.operation_type.as_deref() {
+                Some("initialize") => TransactionType::Initialize,
+                Some("deposit") => TransactionType::Deposit,
+                Some("withdraw") => TransactionType::Withdraw,
+                Some("lock") => TransactionType::Lock,
+                Some("unlock") => TransactionType::Unlock,
+                Some("transfer") => TransactionType::Transfer,
+                _ => TransactionType::Initialize, // Default fallback
+            },
+            amount: row.amount,
+            tx_signature: row.tx_signature,
+            status: match row.status.as_deref() {
+                Some("pending") => TransactionStatus::Pending,
+                Some("processing") => TransactionStatus::Processing,
+                Some("confirmed") => TransactionStatus::Confirmed,
+                Some("failed") => TransactionStatus::Failed,
+                Some("reverted") => TransactionStatus::Reverted,
+                _ => TransactionStatus::Pending, // Default fallback
+            },
+            error_message: row.error_message,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }).collect();
         
         Ok(transactions)
     }
     
     /// Get transactions by vault
     pub async fn get_vault_transactions(&self, vault_id: Uuid, limit: i64) -> Result<Vec<TransactionRecord>> {
-        self.transaction_repo.get_vault_transactions(vault_id, limit as i32).await
+        self.transaction_repo.get_vault_transactions(vault_id, limit).await
     }
     
     /// Get transaction by idempotency key

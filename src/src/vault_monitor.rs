@@ -29,7 +29,7 @@ pub struct VaultMonitor {
     max_pending_transactions: i64,
     
     // Monitoring state
-    last_reconciliation: Option<DateTime<Utc>>,
+    last_reconciliation: Arc<tokio::sync::RwLock<Option<DateTime<Utc>>>>,
     consecutive_failures: u32,
     is_healthy: Arc<tokio::sync::RwLock<bool>>,
 }
@@ -57,24 +57,24 @@ impl VaultMonitor {
             health_check_interval_seconds: config.health_check_interval_seconds,
             stale_transaction_threshold_seconds: config.stale_transaction_threshold_seconds,
             max_pending_transactions: config.max_pending_transactions,
-            last_reconciliation: None,
+            last_reconciliation: Arc::new(tokio::sync::RwLock::new(None)),
             consecutive_failures: 0,
             is_healthy: Arc::new(tokio::sync::RwLock::new(true)),
         }
     }
     
     /// Start monitoring tasks
-    pub async fn start_monitoring(&self) {
+    pub async fn start_monitoring(self: Arc<Self>) {
         info!("Starting vault monitoring services");
         
         // Start reconciliation task
-        let reconciliation_handle = self.start_reconciliation_task();
+        let reconciliation_handle = self.clone().start_reconciliation_task();
         
         // Start health check task
-        let health_check_handle = self.start_health_check_task();
+        let health_check_handle = self.clone().start_health_check_task();
         
         // Start stale transaction cleanup task
-        let cleanup_handle = self.start_cleanup_task();
+        let cleanup_handle = self.clone().start_cleanup_task();
         
         // Start balance snapshot task
         let snapshot_handle = self.start_snapshot_task();
@@ -89,43 +89,41 @@ impl VaultMonitor {
     }
     
     /// Start reconciliation task
-    fn start_reconciliation_task(&self) -> tokio::task::JoinHandle<()> {
-        let monitor = Arc::new(self);
+    fn start_reconciliation_task(self: Arc<Self>) -> tokio::task::JoinHandle<()> {
         let mut interval = interval(tokio::time::Duration::from_secs(self.reconciliation_interval_seconds));
         
         tokio::spawn(async move {
             loop {
                 interval.tick().await;
                 
-                if let Err(e) = monitor.run_reconciliation().await {
+                if let Err(e) =  (*self).run_reconciliation().await {
                     error!("Reconciliation failed: {}", e);
-                    monitor.increment_failures().await;
+                    (*self).increment_failures().await;
                 } else {
-                    monitor.reset_failures().await;
+                    (*self).reset_failures().await;
                 }
             }
         })
     }
     
     /// Start health check task
-    fn start_health_check_task(&self) -> tokio::task::JoinHandle<()> {
-        let monitor = Arc::new(self);
+    fn start_health_check_task(self: Arc<Self>) -> tokio::task::JoinHandle<()> {
         let mut interval = interval(tokio::time::Duration::from_secs(self.health_check_interval_seconds));
         
         tokio::spawn(async move {
             loop {
                 interval.tick().await;
                 
-                match monitor.run_health_check().await {
+                match self.run_health_check().await {
                     Ok(healthy) => {
-                        monitor.set_health_status(healthy).await;
+                        self.set_health_status(healthy).await;
                         if !healthy {
                             warn!("System health check failed");
                         }
                     }
                     Err(e) => {
                         error!("Health check error: {}", e);
-                        monitor.set_health_status(false).await;
+                        self.set_health_status(false).await;
                     }
                 }
             }
@@ -133,15 +131,14 @@ impl VaultMonitor {
     }
     
     /// Start cleanup task
-    fn start_cleanup_task(&self) -> tokio::task::JoinHandle<()> {
-        let monitor = Arc::new(self);
+    fn start_cleanup_task(self: Arc<Self>) -> tokio::task::JoinHandle<()> {
         let mut interval = interval(tokio::time::Duration::from_secs(300)); // Every 5 minutes
         
         tokio::spawn(async move {
             loop {
                 interval.tick().await;
                 
-                if let Err(e) = monitor.cleanup_stale_transactions().await {
+                if let Err(e) = self.cleanup_stale_transactions().await {
                     error!("Cleanup failed: {}", e);
                 }
             }
@@ -149,15 +146,14 @@ impl VaultMonitor {
     }
     
     /// Start snapshot task
-    fn start_snapshot_task(&self) -> tokio::task::JoinHandle<()> {
-        let monitor = Arc::new(self);
+    fn start_snapshot_task(self: Arc<Self>) -> tokio::task::JoinHandle<()> {
         let mut interval = interval(tokio::time::Duration::from_secs(60)); // Every minute
         
         tokio::spawn(async move {
             loop {
                 interval.tick().await;
                 
-                if let Err(e) = monitor.create_balance_snapshots().await {
+                if let Err(e) = self.create_balance_snapshots().await {
                     error!("Snapshot creation failed: {}", e);
                 }
             }
@@ -205,7 +201,7 @@ impl VaultMonitor {
             info!("Balance reconciliation completed successfully - all vaults consistent");
         }
         
-        self.last_reconciliation = Some(Utc::now());
+        *self.last_reconciliation.write().await = Some(Utc::now());
         Ok(())
     }
     
@@ -246,7 +242,7 @@ impl VaultMonitor {
     
     /// Check Solana connection
     async fn check_solana_connection(&self) -> Result<bool> {
-        match self.transaction_builder.rpc_client.get_health() {
+        match self.transaction_builder.rpc_client().get_health() {
             Ok(_) => Ok(true),
             Err(e) => {
                 error!("Solana connection check failed: {}", e);
@@ -312,7 +308,7 @@ impl VaultMonitor {
     /// Create balance snapshots for all active vaults
     async fn create_balance_snapshots(&self) -> Result<()> {
         // Get current block height
-        let block_height = match self.transaction_builder.rpc_client.get_block_height() {
+        let block_height = match self.transaction_builder.rpc_client().get_block_height() {
             Ok(height) => Some(height as i64),
             Err(e) => {
                 warn!("Failed to get block height: {}", e);
@@ -356,7 +352,7 @@ impl VaultMonitor {
             failed_transactions_24h: failed_tx_count.count.unwrap_or(0),
             total_value_locked: system_stats.total_value_locked,
             is_healthy: self.get_health_status().await,
-            last_reconciliation: self.last_reconciliation,
+            last_reconciliation: *self.last_reconciliation.read().await,
             consecutive_failures: self.consecutive_failures,
         })
     }

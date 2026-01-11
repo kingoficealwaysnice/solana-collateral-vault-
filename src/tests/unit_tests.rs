@@ -31,7 +31,7 @@ mod vault_manager_tests {
         let vault_pubkey = "test_vault_456";
         let token_account = "test_token_789";
         
-        let result = vault_manager.create_vault(user_pubkey, vault_pubkey, token_account).await;
+        let result = vault_manager.create_vault_simple(user_pubkey, vault_pubkey, token_account).await;
         assert!(result.is_ok());
         
         let vault = result.unwrap();
@@ -54,7 +54,7 @@ mod vault_manager_tests {
         let token_account = "test_token_get";
         
         // Create vault first
-        vault_manager.create_vault(user_pubkey, vault_pubkey, token_account).await.unwrap();
+        vault_manager.create_vault_simple(user_pubkey, vault_pubkey, token_account).await.unwrap();
         
         // Get vault by user
         let result = vault_manager.get_vault_by_user(user_pubkey).await;
@@ -75,7 +75,7 @@ mod vault_manager_tests {
         let token_account = "test_token_balances";
         
         // Create vault
-        let vault = vault_manager.create_vault(user_pubkey, vault_pubkey, token_account).await.unwrap();
+        let vault = vault_manager.create_vault_simple(user_pubkey, vault_pubkey, token_account).await.unwrap();
         
         // Update balances
         let result = vault_manager.update_vault_balances(
@@ -104,7 +104,7 @@ mod vault_manager_tests {
         let token_account = "test_token_invariant";
         
         // Create vault
-        let vault = vault_manager.create_vault(user_pubkey, vault_pubkey, token_account).await.unwrap();
+        let vault = vault_manager.create_vault_simple(user_pubkey, vault_pubkey, token_account).await.unwrap();
         
         // Try to update with invalid balance invariant (total != locked + available)
         let result = vault_manager.update_vault_balances(
@@ -145,7 +145,7 @@ mod balance_tracker_tests {
         
         // Create vault first
         let vault_manager = VaultManager::new(pool.clone());
-        let vault = vault_manager.create_vault(user_pubkey, vault_pubkey, token_account).await.unwrap();
+        let vault = vault_manager.create_vault_simple(user_pubkey, vault_pubkey, token_account).await.unwrap();
         
         // Record balance snapshot
         let result = balance_tracker.record_balance_snapshot(
@@ -177,7 +177,7 @@ mod balance_tracker_tests {
         
         // Create vault
         let vault_manager = VaultManager::new(pool.clone());
-        let vault = vault_manager.create_vault(user_pubkey, vault_pubkey, token_account).await.unwrap();
+        let vault = vault_manager.create_vault_simple(user_pubkey, vault_pubkey, token_account).await.unwrap();
         
         // Record multiple snapshots
         for i in 0..5 {

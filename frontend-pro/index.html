@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solana Vault Pro | Professional Trading</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav class="top-nav">
+        <div class="nav-left">
+            <div class="logo">
+                <div class="logo-icon"></div>
+                <span>VAULT<span class="pro">PRO</span></span>
+            </div>
+            <div class="nav-links">
+                <a href="#" class="active">Trade</a>
+                <a href="#">Markets</a>
+                <a href="#">Portfolio</a>
+            </div>
+        </div>
+        <div class="nav-right">
+            <div class="network"><span class="dot"></span>Devnet</div>
+            <button class="btn-wallet" id="walletBtn">Connect Wallet</button>
+        </div>
+    </nav>
+
+    <div class="ticker">
+        <div class="ticker-item"><span class="pair">SOL/USDT</span><span class="price up">$98.45</span><span
+                class="change up">+2.34%</span></div>
+        <div class="ticker-item"><span class="pair">BTC/USDT</span><span class="price up">$43,250</span><span
+                class="change up">+1.12%</span></div>
+        <div class="ticker-item"><span class="pair">ETH/USDT</span><span class="price down">$2,245</span><span
+                class="change down">-0.45%</span></div>
+    </div>
+
+    <div class="main">
+        <div class="left">
+            <div class="chart-panel">
+                <div class="chart-header">
+                    <div class="pair-info">
+                        <h2>VAULT/USDT</h2>
+                        <div class="price-info">
+                            <span class="price" id="price">$1,250,000</span>
+                            <span class="change up" id="change">+12.5%</span>
+                        </div>
+                    </div>
+                    <div class="timeframes">
+                        <button>1m</button><button>5m</button><button class="active">15m</button>
+                        <button>1H</button><button>4H</button><button>1D</button>
+                    </div>
+                </div>
+                <canvas id="chart"></canvas>
+                <div class="stats">
+                    <div><span>24h High</span><span>$1,285,000</span></div>
+                    <div><span>24h Low</span><span>$1,195,000</span></div>
+                    <div><span>24h Vol</span><span>$45.2M</span></div>
+                </div>
+            </div>
+            <div class="orderbook">
+                <h3>Order Book</h3>
+                <div class="ob-header"><span>Price</span><span>Amount</span><span>Total</span></div>
+                <div class="asks" id="asks"></div>
+                <div class="spread"><span id="spreadPrice">$1,250,000</span><span>0.01%</span></div>
+                <div class="bids" id="bids"></div>
+            </div>
+        </div>
+
+        <div class="center">
+            <div class="trade-form">
+                <div class="tabs">
+                    <button class="active">Spot</button>
+                    <button>Margin</button>
+                </div>
+                <div class="types">
+                    <button class="active">Limit</button>
+                    <button>Market</button>
+                    <button>Stop</button>
+                </div>
+                <div class="balance">Available: <span id="avail">$450,000</span></div>
+                <div class="form">
+                    <div class="group">
+                        <label>Price</label>
+                        <input type="number" id="priceInput" value="1250000">
+                        <span>USDT</span>
+                    </div>
+                    <div class="group">
+                        <label>Amount</label>
+                        <input type="number" id="amountInput">
+                        <span>VAULT</span>
+                    </div>
+                    <div class="pct">
+                        <button data-pct="25">25%</button>
+                        <button data-pct="50">50%</button>
+                        <button data-pct="75">75%</button>
+                        <button data-pct="100">100%</button>
+                    </div>
+                    <div class="group">
+                        <label>Total</label>
+                        <input type="number" id="totalInput" readonly>
+                        <span>USDT</span>
+                    </div>
+                    <div class="actions">
+                        <button class="buy" id="buyBtn">Buy VAULT</button>
+                        <button class="sell" id="sellBtn">Sell VAULT</button>
+                    </div>
+                </div>
+            </div>
+            <div class="trades">
+                <h3>Recent Trades</h3>
+                <div class="trades-header"><span>Price</span><span>Amount</span><span>Time</span></div>
+                <div id="tradesList"></div>
+            </div>
+        </div>
+
+        <div class="right">
+            <div class="portfolio">
+                <div class="port-header">
+                    <h3>Portfolio</h3><button id="refresh">↻</button>
+                </div>
+                <div class="port-stats">
+                    <div><span>Total Equity</span><span class="big" id="equity">$1,250,000</span></div>
+                    <div><span>Available</span><span id="portAvail">$450,000</span></div>
+                    <div><span>In Positions</span><span id="portLocked">$800,000</span></div>
+                    <div><span>24h P&L</span><span class="up" id="pnl">+$156,250 (+12.5%)</span></div>
+                </div>
+            </div>
+            <div class="positions">
+                <h3>Open Positions <span id="posCount">0</span></h3>
+                <div id="posList" class="empty">No open positions</div>
+            </div>
+            <div class="history">
+                <h3>Recent Activity</h3>
+                <div id="histList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <div class="toast-icon"></div>
+        <div>
+            <p class="toast-title"></p>
+            <p class="toast-msg"></p>
+        </div>
+        <button class="close">×</button>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Processing...</p>
+    </div>
+
+    <!-- Wallet Connection Modal -->
+    <div class="modal" id="walletModal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Connect Wallet</h3>
+                <button class="modal-close" onclick="closeWalletModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-subtitle">Choose your preferred wallet to connect</p>
+                <div class="wallet-options">
+                    <button class="wallet-option" onclick="connectWallet('phantom')">
+                        <div class="wallet-icon">👻</div>
+                        <div class="wallet-info">
+                            <div class="wallet-name">Phantom</div>
+                            <div class="wallet-desc">Popular & Secure</div>
+                        </div>
+                    </button>
+                    <button class="wallet-option" onclick="connectWallet('solflare')">
+                        <div class="wallet-icon">🔥</div>
+                        <div class="wallet-info">
+                            <div class="wallet-name">Solflare</div>
+                            <div class="wallet-desc">Full Featured</div>
+                        </div>
+                    </button>
+                    <button class="wallet-option" onclick="connectWallet('slope')">
+                        <div class="wallet-icon">📱</div>
+                        <div class="wallet-info">
+                            <div class="wallet-name">Slope</div>
+                            <div class="wallet-desc">Mobile First</div>
+                        </div>
+                    </button>
+                    <button class="wallet-option" onclick="connectWallet('ledger')">
+                        <div class="wallet-icon">🔐</div>
+                        <div class="wallet-info">
+                            <div class="wallet-name">Ledger</div>
+                            <div class="wallet-desc">Hardware Wallet</div>
+                        </div>
+                    </button>
+                </div>
+                <p class="modal-footer-text">By connecting, you agree to our Terms of Service</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdrawal Confirmation Modal -->
+    <div class="modal" id="withdrawModal">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Confirm Withdrawal</h3>
+                <button class="modal-close" onclick="closeWithdrawModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-details">
+                    <div class="detail-row">
+                        <span>Amount</span>
+                        <span class="detail-value" id="withdrawAmount">0 VAULT</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Value</span>
+                        <span class="detail-value" id="withdrawValue">$0</span>
+                    </div>
+                    <div class="detail-row">
+                        <span>Network Fee</span>
+                        <span class="detail-value">~0.000005 SOL</span>
+                    </div>
+                    <div class="detail-row total">
+                        <span>You'll Receive</span>
+                        <span class="detail-value" id="withdrawReceive">0 VAULT</span>
+                    </div>
+                </div>
+                <div class="warning-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2" />
+                    </svg>
+                    <p>Please verify the withdrawal details carefully. This action cannot be undone.</p>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeWithdrawModal()">Cancel</button>
+                    <button class="btn-confirm" onclick="confirmWithdraw()">Confirm Withdrawal</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

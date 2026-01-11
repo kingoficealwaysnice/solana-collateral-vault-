@@ -14,7 +14,7 @@ cargo:rerun-if-env-changed=CARGO_FEATURE_NEON
 cargo:rerun-if-env-changed=CARGO_FEATURE_NO_NEON
 cargo:rerun-if-env-changed=CARGO_FEATURE_PURE
 cargo:rustc-cfg=blake3_neon
-OUT_DIR = Some(/Users/abc/Downloads/M k Pandey _ OLX_files/collateral-vault-system/src/target/debug/build/blake3-cd7822508b588276/out)
+OUT_DIR = Some(/Users/abc/Downloads/goquant/solana-collateral-vault-/src/target/debug/build/blake3-cd7822508b588276/out)
 OPT_LEVEL = Some(0)
 TARGET = Some(aarch64-apple-darwin)
 CARGO_ENCODED_RUSTFLAGS = Some()
@@ -24,7 +24,7 @@ CC_aarch64_apple_darwin = None
 HOST_CC = None
 CC = None
 cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
-RUSTC_WRAPPER = None
+RUSTC_WRAPPER = Some(/Users/abc/.trae/extensions/rust-lang.rust-analyzer-0.3.2743-darwin-arm64/server/rust-analyzer)
 CRATE_CC_NO_DEFAULTS = None
 DEBUG = Some(true)
 MACOSX_DEPLOYMENT_TARGET = None
@@ -41,7 +41,7 @@ HOST_ARFLAGS = None
 ARFLAGS_aarch64_apple_darwin = None
 ARFLAGS_aarch64-apple-darwin = None
 cargo:rustc-link-lib=static=blake3_neon
-cargo:rustc-link-search=native=/Users/abc/Downloads/M k Pandey _ OLX_files/collateral-vault-system/src/target/debug/build/blake3-cd7822508b588276/out
+cargo:rustc-link-search=native=/Users/abc/Downloads/goquant/solana-collateral-vault-/src/target/debug/build/blake3-cd7822508b588276/out
 cargo:rerun-if-env-changed=CC
 cargo:rerun-if-env-changed=CFLAGS
 cargo:rerun-if-changed=c/blake3_sse41_x86-64_windows_msvc.asm

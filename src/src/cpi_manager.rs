@@ -6,6 +6,7 @@ use solana_client::rpc_client::RpcClient;
 use solana_sdk::pubkey::Pubkey;
 use solana_sdk::signature::Keypair;
 use std::sync::Arc;
+use std::str::FromStr;
 use tokio::sync::RwLock;
 use uuid::Uuid;
 use std::collections::HashMap;
@@ -79,7 +80,7 @@ impl CPIManager {
         
         // Create transaction record
         let tx_record = self.vault_manager.transaction_manager()
-            .create_transaction(vault_id, TransactionType::Lock, amount as i64, None)
+            .create_transaction(vault_id, "lock", amount as i64, None, None)
             .await?;
         
         // Submit transaction
@@ -147,7 +148,7 @@ impl CPIManager {
         
         // Create transaction record
         let tx_record = self.vault_manager.transaction_manager()
-            .create_transaction(vault_id, TransactionType::Unlock, amount as i64, None)
+            .create_transaction(vault_id, "unlock", amount as i64, None, None)
             .await?;
         
         // Submit transaction
@@ -231,11 +232,11 @@ impl CPIManager {
         
         // Create transaction records for both vaults
         let source_tx_record = self.vault_manager.transaction_manager()
-            .create_transaction(source_vault_id, TransactionType::Transfer, -(amount as i64), None)
+            .create_transaction(source_vault_id, "transfer", -(amount as i64), None, None)
             .await?;
         
         let destination_tx_record = self.vault_manager.transaction_manager()
-            .create_transaction(destination_vault_id, TransactionType::Transfer, amount as i64, None)
+            .create_transaction(destination_vault_id, "transfer", amount as i64, None, None)
             .await?;
         
         // Submit transaction
@@ -281,7 +282,7 @@ impl CPIManager {
                 
                 // Mark destination transaction as failed
                 self.vault_manager.transaction_manager()
-                    .update_transaction_status(destination_tx_record.id, TransactionStatus::Failed, Some(e.to_string()))
+                    .update_transaction_status(destination_tx_record.id, "failed", None, Some(&e.to_string()))
                     .await?;
                 
                 Err(e)
@@ -296,7 +297,7 @@ impl CPIManager {
         
         // Update transaction record with signature
         self.vault_manager.transaction_manager()
-            .update_transaction_status(tx_record_id, TransactionStatus::Confirmed, None)
+            .update_transaction_status(tx_record_id, "confirmed", Some(&signature), None)
             .await?;
         
         Ok(signature)

@@ -1,10 +1,11 @@
 use crate::error::{Result, VaultError};
-use crate::models::{Vault, TransactionRecord, BalanceSnapshot, SystemBalanceStats};
+use crate::models::{Vault, TransactionRecord, BalanceSnapshot, SystemBalanceStats, TransactionType, TransactionStatus};
 use sqlx::{PgPool, Row};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use std::collections::HashMap;
 use tracing::{info, warn, error};
+use num_traits::ToPrimitive;
 
 /// Database operations for vault management
 pub struct VaultRepository {
@@ -16,14 +17,19 @@ impl VaultRepository {
         Self { pool }
     }
 
+    /// Get a reference to the database pool
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+
     /// Create a new vault
     pub async fn create_vault(&self, user_pubkey: &str, vault_pubkey: &str, token_account: &str) -> Result<Vault> {
         let vault = sqlx::query_as!(
             Vault,
             r#"
-            INSERT INTO vaults (user_pubkey, vault_pubkey, token_account_pubkey, total_balance, locked_balance, available_balance, is_active, created_at, updated_at)
-            VALUES ($1, $2, $3, 0, 0, 0, true, NOW(), NOW())
-            RETURNING id, user_pubkey, vault_pubkey, token_account_pubkey, total_balance, locked_balance, available_balance, is_active, created_at, updated_at
+            INSERT INTO vaults (user_pubkey, vault_pubkey, token_account_pubkey, bump, total_balance, locked_balance, available_balance, last_updated, is_active, authority, created_at, updated_at)
+            VALUES ($1, $2, $3, 0, 0, 0, 0, NOW(), true, '', NOW(), NOW())
+            RETURNING id, user_pubkey, vault_pubkey, token_account_pubkey, bump, total_balance, locked_balance, available_balance, last_updated, is_active, authority, created_at, updated_at
             "#,
             user_pubkey,
             vault_pubkey,
@@ -42,7 +48,7 @@ impl VaultRepository {
         let vault = sqlx::query_as!(
             Vault,
             r#"
-            SELECT id, user_pubkey, vault_pubkey, token_account_pubkey, total_balance, locked_balance, available_balance, is_active, created_at, updated_at
+            SELECT id, user_pubkey, vault_pubkey, token_account_pubkey, bump, total_balance, locked_balance, available_balance, last_updated, is_active, authority, created_at, updated_at
             FROM vaults
             WHERE id = $1
             "#,
@@ -60,7 +66,7 @@ impl VaultRepository {
         let vault = sqlx::query_as!(
             Vault,
             r#"
-            SELECT id, user_pubkey, vault_pubkey, token_account_pubkey, total_balance, locked_balance, available_balance, is_active, created_at, updated_at
+            SELECT id, user_pubkey, vault_pubkey, token_account_pubkey, bump, total_balance, locked_balance, available_balance, last_updated, is_active, authority, created_at, updated_at
             FROM vaults
             WHERE user_pubkey = $1 AND is_active = true
             "#,
@@ -87,9 +93,9 @@ impl VaultRepository {
             Vault,
             r#"
             UPDATE vaults 
-            SET total_balance = $2, locked_balance = $3, available_balance = $4, updated_at = NOW()
+            SET total_balance = $2, locked_balance = $3, available_balance = $4, last_updated = NOW(), updated_at = NOW()
             WHERE id = $1
-            RETURNING id, user_pubkey, vault_pubkey, token_account_pubkey, total_balance, locked_balance, available_balance, is_active, created_at, updated_at
+            RETURNING id, user_pubkey, vault_pubkey, token_account_pubkey, bump, total_balance, locked_balance, available_balance, last_updated, is_active, authority, created_at, updated_at
             "#,
             vault_id,
             total,
@@ -106,11 +112,11 @@ impl VaultRepository {
     }
 
     /// List active vaults with pagination
-    pub async fn get_active_vaults(&self, limit: i32, offset: i32) -> Result<Vec<Vault>> {
+    pub async fn get_active_vaults(&self, limit: i64, offset: i64) -> Result<Vec<Vault>> {
         let vaults = sqlx::query_as!(
             Vault,
             r#"
-            SELECT id, user_pubkey, vault_pubkey, token_account_pubkey, total_balance, locked_balance, available_balance, is_active, created_at, updated_at
+            SELECT id, user_pubkey, vault_pubkey, token_account_pubkey, bump, total_balance, locked_balance, available_balance, last_updated, is_active, authority, created_at, updated_at
             FROM vaults
             WHERE is_active = true
             ORDER BY created_at DESC
@@ -159,6 +165,11 @@ impl TransactionRepository {
         Self { pool }
     }
 
+    /// Get a reference to the database pool
+    pub fn pool(&self) -> &PgPool {
+        &self.pool
+    }
+
     /// Create transaction record
     pub async fn create_transaction(
         &self,
@@ -168,15 +179,26 @@ impl TransactionRepository {
         signature: Option<&str>,
         idempotency_key: Option<&str>,
     ) -> Result<TransactionRecord> {
-        let tx = sqlx::query_as!(
-            TransactionRecord,
+        // Convert string to TransactionType enum
+        let tx_type = match operation_type {
+            "initialize" => TransactionType::Initialize,
+            "deposit" => TransactionType::Deposit,
+            "withdraw" => TransactionType::Withdraw,
+            "lock" => TransactionType::Lock,
+            "unlock" => TransactionType::Unlock,
+            "transfer" => TransactionType::Transfer,
+            _ => return Err(VaultError::InvalidInput(format!("Unknown operation type: {}", operation_type))),
+        };
+
+        // Use regular query to handle custom enum types
+        let row = sqlx::query!(
             r#"
-            INSERT INTO transaction_records (vault_id, operation_type, amount, signature, status, idempotency_key, created_at, updated_at)
+            INSERT INTO transaction_records (vault_id, operation_type, amount, tx_signature, status, idempotency_key, created_at, updated_at)
             VALUES ($1, $2, $3, $4, 'pending', $5, NOW(), NOW())
-            RETURNING id, vault_id, operation_type, amount, signature, status, error_message, idempotency_key, created_at, updated_at
+            RETURNING id, vault_id, operation_type::text as "operation_type!", amount, tx_signature, status::text as "status!", error_message, idempotency_key, created_at, updated_at
             "#,
             vault_id,
-            operation_type,
+            operation_type as _, // Use wildcard to let PostgreSQL handle the conversion
             amount,
             signature,
             idempotency_key
@@ -184,6 +206,18 @@ impl TransactionRepository {
         .fetch_one(&self.pool)
         .await
         .map_err(|e| VaultError::DatabaseError(format!("Failed to create transaction record: {}", e)))?;
+
+        let tx = TransactionRecord {
+            id: row.id,
+            vault_id: row.vault_id,
+            transaction_type: tx_type,
+            amount: row.amount,
+            tx_signature: row.tx_signature,
+            status: TransactionStatus::Pending,
+            error_message: row.error_message,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        };
 
         info!("Created transaction {} for vault {}: {} {}", tx.id, vault_id, operation_type, amount);
         Ok(tx)
@@ -197,16 +231,15 @@ impl TransactionRepository {
         signature: Option<&str>,
         error_message: Option<&str>,
     ) -> Result<TransactionRecord> {
-        let tx = sqlx::query_as!(
-            TransactionRecord,
+        let row = sqlx::query!(
             r#"
             UPDATE transaction_records 
-            SET status = $2, signature = COALESCE($3, signature), error_message = $4, updated_at = NOW()
+            SET status = $2, tx_signature = COALESCE($3, tx_signature), error_message = $4, updated_at = NOW()
             WHERE id = $1
-            RETURNING id, vault_id, operation_type, amount, signature, status, error_message, idempotency_key, created_at, updated_at
+            RETURNING id, vault_id, operation_type::text as "operation_type!", amount, tx_signature, status::text as "status!", error_message, idempotency_key, created_at, updated_at
             "#,
             transaction_id,
-            status,
+            status as _, // Use wildcard to let PostgreSQL handle the conversion
             signature,
             error_message
         )
@@ -214,16 +247,45 @@ impl TransactionRepository {
         .await
         .map_err(|e| VaultError::DatabaseError(format!("Failed to update transaction status: {}", e)))?;
 
-        info!("Updated transaction {} status to {}", transaction_id, status);
+        // Convert string status to TransactionStatus enum
+        let tx_status = match status {
+            "pending" => TransactionStatus::Pending,
+            "processing" => TransactionStatus::Processing,
+            "confirmed" => TransactionStatus::Confirmed,
+            "failed" => TransactionStatus::Failed,
+            "reverted" => TransactionStatus::Reverted,
+            _ => return Err(VaultError::InvalidInput(format!("Unknown status: {}", status))),
+        };
+
+        let tx = TransactionRecord {
+            id: row.id,
+            vault_id: row.vault_id,
+            transaction_type: match row.operation_type.as_str() {
+                "initialize" => TransactionType::Initialize,
+                "deposit" => TransactionType::Deposit,
+                "withdraw" => TransactionType::Withdraw,
+                "lock" => TransactionType::Lock,
+                "unlock" => TransactionType::Unlock,
+                "transfer" => TransactionType::Transfer,
+                _ => return Err(VaultError::InvalidInput(format!("Unknown operation type: {}", row.operation_type))),
+            },
+            amount: row.amount,
+            tx_signature: row.tx_signature,
+            status: tx_status,
+            error_message: row.error_message,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        };
+
+        info!("Updated transaction {} status to {}", tx.id, status);
         Ok(tx)
     }
 
     /// Get transaction by idempotency key
     pub async fn get_transaction_by_idempotency_key(&self, idempotency_key: &str) -> Result<Option<TransactionRecord>> {
-        let tx = sqlx::query_as!(
-            TransactionRecord,
+        let row = sqlx::query!(
             r#"
-            SELECT id, vault_id, operation_type, amount, signature, status, error_message, idempotency_key, created_at, updated_at
+            SELECT id, vault_id, operation_type::text as "operation_type!", amount, tx_signature, status::text as "status!", error_message, idempotency_key, created_at, updated_at
             FROM transaction_records
             WHERE idempotency_key = $1
             ORDER BY created_at DESC
@@ -235,15 +297,45 @@ impl TransactionRepository {
         .await
         .map_err(|e| VaultError::DatabaseError(format!("Failed to get transaction by idempotency key: {}", e)))?;
 
-        Ok(tx)
+        match row {
+            Some(row) => {
+                let tx = TransactionRecord {
+                    id: row.id,
+                    vault_id: row.vault_id,
+                    transaction_type: match row.operation_type.as_str() {
+                        "initialize" => TransactionType::Initialize,
+                        "deposit" => TransactionType::Deposit,
+                        "withdraw" => TransactionType::Withdraw,
+                        "lock" => TransactionType::Lock,
+                        "unlock" => TransactionType::Unlock,
+                        "transfer" => TransactionType::Transfer,
+                        _ => return Err(VaultError::InvalidInput(format!("Unknown operation type: {}", row.operation_type))),
+                    },
+                    amount: row.amount,
+                    tx_signature: row.tx_signature,
+                    status: match row.status.as_str() {
+                        "pending" => TransactionStatus::Pending,
+                        "processing" => TransactionStatus::Processing,
+                        "confirmed" => TransactionStatus::Confirmed,
+                        "failed" => TransactionStatus::Failed,
+                        "reverted" => TransactionStatus::Reverted,
+                        _ => return Err(VaultError::InvalidInput(format!("Unknown status: {}", row.status))),
+                    },
+                    error_message: row.error_message,
+                    created_at: row.created_at,
+                    updated_at: row.updated_at,
+                };
+                Ok(Some(tx))
+            }
+            None => Ok(None),
+        }
     }
 
     /// Get recent transactions for vault
-    pub async fn get_vault_transactions(&self, vault_id: Uuid, limit: i32) -> Result<Vec<TransactionRecord>> {
-        let transactions = sqlx::query_as!(
-            TransactionRecord,
+    pub async fn get_vault_transactions(&self, vault_id: Uuid, limit: i64) -> Result<Vec<TransactionRecord>> {
+        let rows = sqlx::query!(
             r#"
-            SELECT id, vault_id, operation_type, amount, signature, status, error_message, idempotency_key, created_at, updated_at
+            SELECT id, vault_id, operation_type::text as "operation_type!", amount, tx_signature, status::text as "status!", error_message, idempotency_key, created_at, updated_at
             FROM transaction_records
             WHERE vault_id = $1
             ORDER BY created_at DESC
@@ -255,6 +347,33 @@ impl TransactionRepository {
         .fetch_all(&self.pool)
         .await
         .map_err(|e| VaultError::DatabaseError(format!("Failed to get vault transactions: {}", e)))?;
+
+        let transactions: Vec<TransactionRecord> = rows.into_iter().map(|row| TransactionRecord {
+            id: row.id,
+            vault_id: row.vault_id,
+            transaction_type: match row.operation_type.as_str() {
+                "initialize" => TransactionType::Initialize,
+                "deposit" => TransactionType::Deposit,
+                "withdraw" => TransactionType::Withdraw,
+                "lock" => TransactionType::Lock,
+                "unlock" => TransactionType::Unlock,
+                "transfer" => TransactionType::Transfer,
+                _ => TransactionType::Initialize, // Default fallback
+            },
+            amount: row.amount,
+            tx_signature: row.tx_signature,
+            status: match row.status.as_str() {
+                "pending" => TransactionStatus::Pending,
+                "processing" => TransactionStatus::Processing,
+                "confirmed" => TransactionStatus::Confirmed,
+                "failed" => TransactionStatus::Failed,
+                "reverted" => TransactionStatus::Reverted,
+                _ => TransactionStatus::Pending, // Default fallback
+            },
+            error_message: row.error_message,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }).collect();
 
         Ok(transactions)
     }
@@ -312,9 +431,9 @@ impl SnapshotRepository {
         let snapshot = sqlx::query_as!(
             BalanceSnapshot,
             r#"
-            INSERT INTO balance_snapshots (vault_id, total_balance, locked_balance, available_balance, block_height, created_at)
+            INSERT INTO balance_snapshots (vault_id, total_balance, locked_balance, available_balance, block_height, snapshot_time)
             VALUES ($1, $2, $3, $4, $5, NOW())
-            RETURNING id, vault_id, total_balance, locked_balance, available_balance, block_height, created_at
+            RETURNING id, vault_id, total_balance, locked_balance, available_balance, snapshot_time, block_height
             "#,
             vault_id,
             total_balance,
@@ -330,14 +449,14 @@ impl SnapshotRepository {
     }
 
     /// Get recent snapshots for vault
-    pub async fn get_vault_snapshots(&self, vault_id: Uuid, limit: i32) -> Result<Vec<BalanceSnapshot>> {
+    pub async fn get_vault_snapshots(&self, vault_id: Uuid, limit: i64) -> Result<Vec<BalanceSnapshot>> {
         let snapshots = sqlx::query_as!(
             BalanceSnapshot,
             r#"
-            SELECT id, vault_id, total_balance, locked_balance, available_balance, block_height, created_at
+            SELECT id, vault_id, total_balance, locked_balance, available_balance, block_height, snapshot_time
             FROM balance_snapshots
             WHERE vault_id = $1
-            ORDER BY created_at DESC
+            ORDER BY snapshot_time DESC
             LIMIT $2
             "#,
             vault_id,
@@ -352,7 +471,16 @@ impl SnapshotRepository {
 
     /// Get system-wide balance statistics
     pub async fn get_system_stats(&self) -> Result<SystemBalanceStats> {
-        let stats = sqlx::query!(
+        #[derive(sqlx::FromRow)]
+        struct StatsRow {
+            total_value_locked: Option<sqlx::types::BigDecimal>,
+            total_locked: Option<sqlx::types::BigDecimal>,
+            total_available: Option<sqlx::types::BigDecimal>,
+            vault_count: Option<i64>,
+        }
+
+        let stats = sqlx::query_as!(
+            StatsRow,
             r#"
             SELECT 
                 COALESCE(SUM(total_balance), 0) as total_value_locked,
@@ -368,9 +496,9 @@ impl SnapshotRepository {
         .map_err(|e| VaultError::DatabaseError(format!("Failed to get system stats: {}", e)))?;
 
         Ok(SystemBalanceStats {
-            total_value_locked: stats.total_value_locked.unwrap_or(0),
-            total_locked: stats.total_locked.unwrap_or(0),
-            total_available: stats.total_available.unwrap_or(0),
+            total_value_locked: stats.total_value_locked.and_then(|v| v.to_i64()).unwrap_or(0),
+            total_locked: stats.total_locked.and_then(|v| v.to_i64()).unwrap_or(0),
+            total_available: stats.total_available.and_then(|v| v.to_i64()).unwrap_or(0),
             vault_count: stats.vault_count.unwrap_or(0),
         })
     }
@@ -414,7 +542,7 @@ impl AuditRepository {
     }
 
     /// Get recent audit events
-    pub async fn get_recent_events(&self, limit: i32) -> Result<Vec<crate::models::AuditLog>> {
+    pub async fn get_recent_events(&self, limit: i64) -> Result<Vec<crate::models::AuditLog>> {
         let events = sqlx::query_as!(
             crate::models::AuditLog,
             r#"
@@ -433,7 +561,7 @@ impl AuditRepository {
     }
 
     /// Get audit events for vault
-    pub async fn get_vault_events(&self, vault_id: Uuid, limit: i32) -> Result<Vec<crate::models::AuditLog>> {
+    pub async fn get_vault_events(&self, vault_id: Uuid, limit: i64) -> Result<Vec<crate::models::AuditLog>> {
         let events = sqlx::query_as!(
             crate::models::AuditLog,
             r#"
@@ -472,15 +600,22 @@ impl RateLimitRepository {
         max_tokens: i32,
         refill_rate: i32,
     ) -> Result<crate::models::RateLimitResult> {
-        let result = sqlx::query!(
+        #[derive(sqlx::FromRow)]
+        struct RateLimitRow {
+            allowed: Option<bool>,
+            remaining_tokens: Option<i32>,
+            reset_at: Option<DateTime<Utc>>,
+        }
+
+        let result = sqlx::query_as::<_, RateLimitRow>(
             r#"
-            SELECT * FROM consume_rate_limit_token($1, $2, $3, $4)
-            "#,
-            bucket_key,
-            tokens_to_consume,
-            max_tokens,
-            refill_rate
+            SELECT allowed, remaining_tokens, reset_at FROM consume_rate_limit_token($1, $2, $3, $4)
+            "#
         )
+        .bind(bucket_key)
+        .bind(tokens_to_consume)
+        .bind(max_tokens)
+        .bind(refill_rate)
         .fetch_one(&self.pool)
         .await
         .map_err(|e| VaultError::DatabaseError(format!("Failed to consume rate limit tokens: {}", e)))?;

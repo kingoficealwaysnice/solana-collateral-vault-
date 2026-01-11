@@ -12,7 +12,7 @@ cargo:rerun-if-env-changed=CARGO_CFG_TARGET_OS
 cargo:rerun-if-env-changed=CARGO_CFG_TARGET_ENV
 cargo:rerun-if-env-changed=CARGO_CFG_TARGET_ENDIAN
 OPT_LEVEL = Some(0)
-OUT_DIR = Some(/Users/abc/Downloads/M k Pandey _ OLX_files/collateral-vault-system/src/target/debug/build/ring-eaaf7fd8effe1321/out)
+OUT_DIR = Some(/Users/abc/Downloads/goquant/solana-collateral-vault-/src/target/debug/build/ring-eaaf7fd8effe1321/out)
 TARGET = Some(aarch64-apple-darwin)
 CARGO_ENCODED_RUSTFLAGS = Some()
 HOST = Some(aarch64-apple-darwin)
@@ -25,7 +25,7 @@ HOST_CC = None
 cargo:rerun-if-env-changed=CC
 CC = None
 cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
-RUSTC_WRAPPER = None
+RUSTC_WRAPPER = Some(/Users/abc/.trae/extensions/rust-lang.rust-analyzer-0.3.2743-darwin-arm64/server/rust-analyzer)
 cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
 CRATE_CC_NO_DEFAULTS = None
 DEBUG = Some(true)
@@ -64,7 +64,7 @@ exit status: 0
 exit status: 0
 cargo:rustc-link-lib=static=ring_core_0_17_14_
 OPT_LEVEL = Some(0)
-OUT_DIR = Some(/Users/abc/Downloads/M k Pandey _ OLX_files/collateral-vault-system/src/target/debug/build/ring-eaaf7fd8effe1321/out)
+OUT_DIR = Some(/Users/abc/Downloads/goquant/solana-collateral-vault-/src/target/debug/build/ring-eaaf7fd8effe1321/out)
 TARGET = Some(aarch64-apple-darwin)
 CARGO_ENCODED_RUSTFLAGS = Some()
 HOST = Some(aarch64-apple-darwin)
@@ -77,7 +77,7 @@ HOST_CC = None
 cargo:rerun-if-env-changed=CC
 CC = None
 cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
-RUSTC_WRAPPER = None
+RUSTC_WRAPPER = Some(/Users/abc/.trae/extensions/rust-lang.rust-analyzer-0.3.2743-darwin-arm64/server/rust-analyzer)
 cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
 CRATE_CC_NO_DEFAULTS = None
 DEBUG = Some(true)
@@ -92,7 +92,7 @@ CFLAGS_aarch64_apple_darwin = None
 cargo:rerun-if-env-changed=CFLAGS_aarch64-apple-darwin
 CFLAGS_aarch64-apple-darwin = None
 cargo:rustc-link-lib=static=ring_core_0_17_14__test
-cargo:rustc-link-search=native=/Users/abc/Downloads/M k Pandey _ OLX_files/collateral-vault-system/src/target/debug/build/ring-eaaf7fd8effe1321/out
+cargo:rustc-link-search=native=/Users/abc/Downloads/goquant/solana-collateral-vault-/src/target/debug/build/ring-eaaf7fd8effe1321/out
 cargo:rerun-if-changed=crypto/perlasm/x86_64-xlate.pl
 cargo:rerun-if-changed=crypto/perlasm/x86gas.pl
 cargo:rerun-if-changed=crypto/perlasm/x86nasm.pl

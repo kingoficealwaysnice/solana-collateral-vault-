@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use tokio::sync::RwLock;
 use std::sync::Arc;
 use uuid::Uuid;
-use tracing::{info, warn, error};
+use tracing::{info, warn, error, debug};
 
 /// Balance tracker for real-time balance monitoring and reconciliation
 pub struct BalanceTracker {
@@ -94,7 +94,7 @@ impl BalanceTracker {
         {
             let mut cache = self.cache.write().await;
             if let Some(cached) = cache.get_mut(&vault_id) {
-                cached.last_snapshot = Some(snapshot.created_at);
+                cached.last_snapshot = Some(snapshot.snapshot_time);
             }
         }
         
@@ -163,6 +163,7 @@ impl BalanceTracker {
                     DiscrepancySeverity::Critical => error!("CRITICAL: {}", discrepancy.issue),
                     DiscrepancySeverity::High => warn!("HIGH: {}", discrepancy.issue),
                     DiscrepancySeverity::Medium => info!("MEDIUM: {}", discrepancy.issue),
+                    DiscrepancySeverity::Low => debug!("LOW: {}", discrepancy.issue),
                 }
             }
         }
@@ -183,7 +184,7 @@ impl BalanceTracker {
     }
     
     /// Get recent snapshots for a vault
-    pub async fn get_vault_snapshots(&self, vault_id: Uuid, limit: i32) -> Result<Vec<BalanceSnapshot>> {
+    pub async fn get_vault_snapshots(&self, vault_id: Uuid, limit: i64) -> Result<Vec<BalanceSnapshot>> {
         self.snapshot_repo.get_vault_snapshots(vault_id, limit).await
     }
     
@@ -196,9 +197,9 @@ impl BalanceTracker {
         }
         
         let last_snapshot = &snapshots[0];
-        let time_since_last = Utc::now() - last_snapshot.created_at;
+        let time_since_last = Utc::now() - last_snapshot.snapshot_time;
         
-        Ok(time_since_last > self.reconciliation_window)
+        Ok(time_since_last.num_seconds() > self.reconciliation_window.num_seconds())
     }
     
     /// Bulk reconciliation for multiple vaults

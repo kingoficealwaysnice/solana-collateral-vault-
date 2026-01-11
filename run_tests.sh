@@ -53,7 +53,7 @@ setup_test_db() {
     
     # Run migrations on test database
     cd src
-    DATABASE_URL="postgres://user:password@localhost/vault_test_db" sqlx migrate run
+    DATABASE_URL="postgres://localhost/vault_test_db" sqlx migrate run
     cd ..
     
     echo -e "${GREEN}✅ Test database setup complete${NC}"
