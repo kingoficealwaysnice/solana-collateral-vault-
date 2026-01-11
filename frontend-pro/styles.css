@@ -1288,3 +1288,22 @@ body {
     background: #0DB872;
     transform: translateY(-1px);
 }
+
+/* Logout Button */
+.btn-logout {
+    background: rgba(246, 70, 93, 0.1);
+    border: 1px solid rgba(246, 70, 93, 0.3);
+    color: var(--red);
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-logout:hover {
+    background: rgba(246, 70, 93, 0.2);
+    border-color: var(--red);
+    transform: translateY(-1px);
+}

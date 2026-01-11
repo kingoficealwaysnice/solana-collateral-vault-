@@ -697,16 +697,17 @@ function generateChartData(timeframe) {
     const now = Date.now();
     let price = state.price;
 
-    const volatility = {
-        '1m': 500,
-        '5m': 1000,
-        '15m': 2000,
-        '1H': 5000,
-        '4H': 10000,
-        '1D': 20000
+    // Gentle, constant movement - smooth waves
+    const baseVolatility = {
+        '1m': 2000,       // ±$2,000 per minute
+        '5m': 5000,       // ±$5,000 per 5 min
+        '15m': 8000,      // ±$8,000 per 15 min
+        '1H': 15000,      // ±$15,000 per hour
+        '4H': 25000,      // ±$25,000 per 4 hours
+        '1D': 40000       // ±$40,000 per day
     };
 
-    const vol = volatility[timeframe] || 2000;
+    const baseVol = baseVolatility[timeframe] || 8000;
 
     for (let i = config.points; i >= 0; i--) {
         const time = new Date(now - i * config.interval);
@@ -722,10 +723,27 @@ function generateChartData(timeframe) {
 
         labels.push(label);
 
-        const trend = Math.sin(i / config.points * Math.PI) * vol * 2;
-        const noise = (Math.random() - 0.5) * vol;
-        price += trend + noise;
-        prices.push(Math.max(price, state.price * 0.8));
+        // Smooth, constant wave movement
+        const wave1 = Math.sin(i / config.points * Math.PI * 2) * baseVol * 0.8;
+        const wave2 = Math.cos(i / config.points * Math.PI * 1.5) * baseVol * 0.5;
+        const wave3 = Math.sin(i / config.points * Math.PI * 3) * baseVol * 0.3;
+
+        // Small random noise for realism
+        const noise = (Math.random() - 0.5) * baseVol * 0.2;
+
+        // Gentle trend
+        const trend = Math.sin(i / config.points * Math.PI) * baseVol * 0.6;
+
+        // Combine for smooth, constant movement
+        const totalChange = wave1 + wave2 + wave3 + noise + trend;
+        price += totalChange;
+
+        // Keep within reasonable bounds (90% to 110% of base)
+        const minPrice = state.price * 0.9;
+        const maxPrice = state.price * 1.1;
+        price = Math.max(minPrice, Math.min(maxPrice, price));
+
+        prices.push(price);
     }
 
     return { labels, prices };
@@ -870,19 +888,48 @@ function addToHistory(type, amount, price) {
     }
 }
 
-// Real-time Updates
+// Real-time Updates - Smooth & Constant Movement
 function startRealTime() {
     setInterval(() => {
-        state.price += (Math.random() - 0.5) * 500;
+        // Gentle, constant price changes - always moving
+        const smoothChange = (Math.random() - 0.5) * 3000; // ±$1,500 base
+        const waveComponent = Math.sin(Date.now() / 10000) * 2000; // Smooth wave
+
+        state.price += smoothChange + waveComponent;
+
+        // Tight bounds for smooth movement (95% to 105%)
+        state.price = Math.max(1187500, Math.min(1312500, state.price));
+
+        // Calculate change percentage
         state.change = ((state.price - 1250000) / 1250000 * 100);
 
-        // Update market prices
+        // Update market prices with gentle, constant movement
         state.markets.forEach(market => {
-            market.price += (Math.random() - 0.5) * (market.price * 0.001);
+            let volatilityFactor;
+
+            if (market.category === 'meme') {
+                volatilityFactor = 0.015; // Meme: ±1.5%
+            } else if (market.category === 'defi') {
+                volatilityFactor = 0.01; // DeFi: ±1%
+            } else if (market.category === 'layer2') {
+                volatilityFactor = 0.008; // Layer2: ±0.8%
+            } else {
+                volatilityFactor = 0.006; // Others: ±0.6%
+            }
+
+            const smoothMove = (Math.random() - 0.5) * market.price * volatilityFactor * 2;
+            const wave = Math.sin(Date.now() / 15000 + market.price) * market.price * volatilityFactor * 0.5;
+
+            market.price += smoothMove + wave;
+
+            // Tight bounds per coin (95% to 105%)
+            const minBound = market.high * 0.95;
+            const maxBound = market.high * 1.05;
+            market.price = Math.max(minBound, Math.min(maxBound, market.price));
             market.change = ((market.price - market.high * 0.95) / (market.high * 0.95) * 100);
         });
 
-        // Update positions
+        // Update positions with current prices
         state.positions.forEach(pos => {
             pos.currentPrice = state.price;
             const priceDiff = pos.currentPrice - pos.entryPrice;
@@ -892,12 +939,18 @@ function startRealTime() {
         updateUI();
         updateOrderBook();
 
+        // Update chart in real-time
+        if (chart && state.currentPage === 'trade') {
+            updateChart();
+        }
+
         if (state.currentPage === 'markets') {
             updateMarketsList();
         } else if (state.currentPage === 'portfolio') {
             updatePositionsTable();
         }
 
+        // Update recent trades
         const list = document.getElementById('tradesList');
         if (list && list.children.length > 0) {
             list.removeChild(list.lastChild);
@@ -914,7 +967,7 @@ function startRealTime() {
             `;
             list.prepend(row);
         }
-    }, 3000);
+    }, 3000); // Update every 3 seconds - smooth pace
 
     setInterval(fetchData, 10000);
 }
@@ -1003,3 +1056,19 @@ toggleWallet = function () {
         openWalletModal();
     }
 };
+
+// Logout functionality
+document.addEventListener('DOMContentLoaded', () => {
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+            // Clear state
+            state.connected = false;
+            state.wallet = null;
+            state.positions = [];
+            
+            // Redirect to login page
+            window.location.href = 'login.html';
+        });
+    }
+});
