@@ -1,6 +1,4 @@
 // Professional Trading UI - Full Featured
-const API_URL = 'http://localhost:8080/api';
-
 const state = {
     connected: false,
     wallet: null,
@@ -62,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initRecentTrades();
     setupEventListeners();
     setupNavigation();
+    setupLogout();
     fetchData();
     startRealTime();
 });
@@ -568,17 +567,7 @@ function toggleWallet() {
 
 // Fetch Data
 async function fetchData() {
-    try {
-        const stats = await fetch(`${API_URL}/stats`).then(r => r.json());
-        state.tvl = stats.total_value_locked;
-        state.equity = stats.total_value_locked;
-        state.available = Math.floor(stats.total_value_locked * 0.36);
-        state.locked = Math.floor(stats.total_value_locked * 0.64);
-        updateUI();
-    } catch (e) {
-        console.log('Using mock data');
-        updateUI();
-    }
+    updateUI();
 }
 
 function updateUI() {
@@ -1058,17 +1047,14 @@ toggleWallet = function () {
 };
 
 // Logout functionality
-document.addEventListener('DOMContentLoaded', () => {
+function setupLogout() {
     const logoutBtn = document.getElementById('logoutBtn');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', () => {
-            // Clear state
             state.connected = false;
             state.wallet = null;
             state.positions = [];
-            
-            // Redirect to login page
             window.location.href = 'login.html';
         });
     }
-});
+}
